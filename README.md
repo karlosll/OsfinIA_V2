@@ -19,32 +19,110 @@ notificaciones del banco, planes Free/Premium con PayPhone y transferencia, y un
   soporte, planes, equipo con roles, accesos temporales auditados a finanzas, bitácora de auditoría.
 - **Seguridad:** PostgreSQL con Row Level Security, archivos cifrados, 2FA del equipo, CSP, firmas HMAC en webhooks.
 
-## Desarrollo local
+## Cómo probarlo en tu computadora
 
-Requisitos: Python 3.12+, Node 22, PostgreSQL 16 (o Docker).
+Requisitos: Python 3.12 o superior, Node 22 y Docker (solo para la base de datos). No necesitas ninguna clave
+de WhatsApp, PayPhone ni IA: sin ellas todo funciona con el parser propio y los pagos se prueban por transferencia.
+
+### 1. Instalar y arrancar
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d        # PostgreSQL con el usuario 'osfin'
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/karlosll/OsfinIA_V2.git && cd OsfinIA_V2
+docker compose -f docker-compose.dev.yml up -d        # PostgreSQL 16 con el usuario 'osfin'
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-npm install && npm run vendor && npm run build:css    # o npm run watch:css mientras diseñas
-echo -e "DEBUG=true\nSECRET_KEY=dev-local\nDATABASE_URL=postgres://osfin:osfin@localhost:5432/osfin\nQ_SYNC=true" > .env
-python manage.py migrate
-python manage.py crear_superadmin
+npm install && npm run vendor && npm run build:css
+cat > .env <<'EOF'
+DEBUG=true
+SECRET_KEY=dev-local
+DATABASE_URL=postgres://osfin:osfin@localhost:5432/osfin
+Q_SYNC=true
+EOF
+python manage.py migrate                # crea tablas, seguridad por usuario y datos base
+python manage.py crear_superadmin       # tu usuario del panel interno
 python manage.py runserver
 ```
 
-- App: http://localhost:8000 — Panel: http://localhost:8000/panel/
-- Probar el bot sin WhatsApp: `python manage.py consola_bot --email tu@correo.com`
-- Con `Q_SYNC=true` las tareas se ejecutan al instante; sin él, corre el worker con `python manage.py qcluster`.
-- Sin claves de IA, el bot usa solo el parser propio.
+Con `Q_SYNC=true` las tareas (alertas, procesamiento) se ejecutan al instante, sin worker aparte.
 
-## Pruebas
+### 2. Recorrido de prueba (unos 10 minutos)
+
+| # | Qué hacer | Qué deberías ver |
+|---|---|---|
+| 1 | Abre http://localhost:8000 y crea una cuenta en **Crear cuenta gratis** | Entras al dashboard con prueba Premium de 14 días |
+| 2 | **Configuración** → ingreso mensual `900`, día de pago `1`, ahorro `10` | El dashboard muestra "Puedes gastar hoy" |
+| 3 | En **Registro rápido** escribe `gasté 12.50 en almuerzo` | Se registra en "Comida y restaurantes" y baja el monto de hoy |
+| 4 | Escribe `voy a comprar zapatos de 60` | Pide confirmar antes de registrar (compra futura) |
+| 5 | **Movimientos** → busca `almuerzo`, edita uno y cambia su categoría | Filtra al escribir; Osfin aprende la categoría |
+| 6 | **Presupuestos** → crea uno total de `100` y registra gastos hasta pasar 80 % | La barra cambia a ámbar y luego a coral |
+| 7 | **Pagos fijos** y **Quién me debe** → agrega uno de cada uno | "Reservado" del dashboard incluye el pago fijo |
+| 8 | **Mi plan** → Premium mensual → sube cualquier imagen como comprobante | Pago "En revisión" y 48 h de Premium provisional |
+| 9 | Abre http://localhost:8000/panel/ con tu superadmin y escanea el QR con Google Authenticator | Entras al panel con 2FA |
+| 10 | Panel → **Pagos** → abre el pago → **Aprobar** | En la app, "Mi plan" queda Activa hasta dentro de un mes (más los días de prueba) |
+| 11 | **Privacidad** → Descargar mis datos | Se descarga un JSON con todo lo tuyo |
+
+### 3. Probar el bot de WhatsApp sin Meta
 
 ```bash
-pytest            # requiere PostgreSQL: las pruebas de aislamiento usan RLS real
+python manage.py consola_bot --email tu@correo.com
+```
+
+Simula un número vinculado a tu cuenta. Prueba: `hola`, `gasté 8,50 en taxi`, `me pagaron 900`,
+`cuánto puedo gastar hoy`, `voy a comprar audífonos de 40` → `sí`, `resumen`, `presupuestos`, `deshacer`, `plan`.
+Lo que registres aparece en la web al instante.
+
+### 4. Pruebas automáticas
+
+```bash
+pytest       # 76 pruebas: parser, cálculos, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
 ruff check .
 ```
+
+Las pruebas necesitan PostgreSQL encendido: la de aislamiento comprueba que un usuario no puede ver ni escribir
+datos de otro usando la seguridad real de la base de datos. GitHub las ejecuta en cada push (pestaña **Actions**).
+
+### 5. Probar con el servidor completo (opcional)
+
+`docker compose up -d --build` con un `.env` copiado de `.env.example` levanta lo mismo que en producción
+(Caddy, web, worker y PostgreSQL). En local usa `DOMAIN=localhost`.
+
+## Pendiente
+
+### Depende de ti (cuentas y datos externos)
+
+Paso a paso en [docs/CONECTAR.md](docs/CONECTAR.md). Cada integración se activa sola al poner su valor en `.env`.
+
+- [ ] **Droplet de DigitalOcean** (Ubuntu 24.04, 2 GB) y ejecutar `scripts/provision_droplet.sh`
+- [ ] **Dominio** apuntado a la IP del Droplet (el HTTPS lo saca Caddy solo)
+- [ ] **Correo saliente**: cuenta en Resend y verificar el dominio
+- [ ] **WhatsApp**: app en Meta, número del bot, token permanente, webhook y aprobar las 11 plantillas de
+      [docs/WHATSAPP.md](docs/WHATSAPP.md); verificar el negocio en Business Manager
+- [ ] **PayPhone**: Token y StoreId, registrar las URL de retorno y cancelación, y hacer un pago real de $1
+- [ ] **Cuenta bancaria** para transferencias (`TRANSFER_*`)
+- [ ] **Claves de IA**: Groq (texto y audio) y Gemini (fotos de comprobantes)
+- [ ] **Respaldos**: programar `scripts/backup.sh` en cron y, si quieres, un Space para copia externa
+- [ ] **Guardar** `FILE_ENCRYPTION_KEY`, `FIELD_ENCRYPTION_KEY` y `BACKUP_PASSPHRASE` en un gestor de contraseñas
+- [ ] Opcional: Cloudflare Email Worker para captura de correos del banco, Sentry y UptimeRobot
+
+### Por verificar o completar en el código
+
+- [ ] **Confirmación de PayPhone**: implementada según su API conocida pero sin acceso a su documentación desde el
+      entorno de desarrollo. Confirmar con el pago de $1 que `statusCode = 3` es aprobado y que `amount` llega en
+      centavos. Si difiere, se ajusta solo `osfin/billing/payphone.py`.
+- [ ] **Renovación automática con tarjeta**: espera que PayPhone apruebe la tokenización y entregue la especificación
+      (`PayPhoneClient.charge_token`). Mientras tanto se renueva con un clic o por transferencia.
+- [ ] **Lectura de correos de bancos**: los perfiles de Pichincha, Guayaquil, Produbanco y Pacífico usan formatos
+      genéricos. Hacen falta 3 a 5 correos reales por banco (sin datos sensibles) para ajustarlos — ver
+      [docs/BANCOS.md](docs/BANCOS.md).
+- [ ] **Imagen de Docker**: no se pudo construir en el entorno de desarrollo; la valida el flujo de CI en GitHub.
+- [ ] **Textos legales**: términos y privacidad son borradores; revisión de abogado (LOPDP) y completar razón social,
+      RUC y contacto del responsable de datos.
+- [ ] **Facturación electrónica SRI**: no incluida (emisor externo o siguiente fase).
+
+### Limitaciones conocidas
+
+- "un dólar con 5 centavos" (número en palabras + centavos) se lee como $0.05; con cifras (`1 dólar con 5 centavos`) funciona bien.
+- Audio y fotos de comprobantes requieren las claves de IA; sin ellas el bot lo avisa al usuario.
 
 ## Producción
 
