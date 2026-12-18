@@ -81,6 +81,9 @@ ruff check .
 Las pruebas necesitan PostgreSQL encendido: la de aislamiento comprueba que un usuario no puede ver ni escribir
 datos de otro usando la seguridad real de la base de datos. GitHub las ejecuta en cada push (pestaña **Actions**).
 
+Para ver la exactitud del dinero con tus propios ojos (float vs NUMERIC vs centavos, con un millón de montos):
+`python scripts/prueba_dinero.py`
+
 ### 5. Probar con el servidor completo (opcional)
 
 `docker compose up -d --build` con un `.env` copiado de `.env.example` levanta lo mismo que en producción
