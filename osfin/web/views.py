@@ -24,7 +24,7 @@ from osfin.accounts.services import delete_account, register_customer, unlink_ph
 from osfin.billing import services as billing
 from osfin.billing.models import Payment, Plan
 from osfin.billing.payphone import PayPhoneError
-from osfin.core.money import fmt
+from osfin.core.money import InexactVATPrice, fmt
 from osfin.ingestion import pipeline
 from osfin.ingestion.models import RawInput
 from osfin.ledger import services
@@ -528,6 +528,9 @@ def pay_with_payphone(request, code):
     plan_obj = get_object_or_404(Plan, code=code, is_active=True, is_premium=True)
     try:
         _payment, url = billing.start_payphone_payment(request.user, plan_obj)
+    except InexactVATPrice:
+        messages.error(request, "Este plan tiene un precio que no se puede facturar. Avísanos desde Soporte.")
+        return redirect("web:checkout", code=code)
     except PayPhoneError:
         messages.error(request, "No pudimos conectar con PayPhone. Intenta de nuevo o paga por transferencia.")
         return redirect("web:checkout", code=code)

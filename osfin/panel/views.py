@@ -358,6 +358,20 @@ class PlanForm(forms.ModelForm):
             f.widget.attrs.setdefault("class", "checkbox" if isinstance(f.widget, forms.CheckboxInput) else "input")
         self.initial["features_text"] = "\n".join(self.instance.features or [])
 
+    def clean_price(self):
+        from osfin.core.money import InexactVATPrice, fmt, nearest_vat_prices, split_vat_included
+
+        price = self.cleaned_data["price"]
+        if price:
+            try:
+                split_vat_included(price)
+            except InexactVATPrice:
+                options = ", ".join(fmt(p) for p in nearest_vat_prices(price))
+                raise forms.ValidationError(
+                    f"Con IVA incluido, {fmt(price)} no se separa en base + IVA exactos y la factura no cuadraría. "
+                    f"Precios cercanos válidos: {options}.") from None
+        return price
+
     def save(self, commit=True):
         self.instance.features = [x.strip() for x in self.cleaned_data["features_text"].splitlines() if x.strip()]
         return super().save(commit)

@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from osfin.core.crypto import sha256_hex
-from osfin.core.money import fmt, to_money
+from osfin.core.money import fmt, to_cents, to_money
 from osfin.ops import audit
 
 from .models import Payment, PaymentProof, Plan, Subscription
@@ -254,7 +254,7 @@ def confirm_payphone_payment(transaction_id: str, client_transaction_id: str) ->
     result = PayPhoneClient().confirm(transaction_id=transaction_id, client_transaction_id=client_transaction_id)
     payment.provider_transaction_id = result.transaction_id
     payment.provider_payload = {**payment.provider_payload, "confirm": result.raw}
-    if result.approved and (result.amount_cents is None or result.amount_cents == int(payment.amount * 100)):
+    if result.approved and (result.amount_cents is None or result.amount_cents == to_cents(payment.amount)):
         payment.status = Payment.Status.APPROVED
         payment.paid_at = timezone.now()
         payment.save()

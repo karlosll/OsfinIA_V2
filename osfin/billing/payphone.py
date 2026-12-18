@@ -19,12 +19,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 import httpx
 from django.conf import settings
 
-from osfin.core.money import to_cents
+from osfin.core.money import split_vat_included
 
 log = logging.getLogger(__name__)
 
@@ -63,13 +63,14 @@ class ConfirmResult:
 
 
 def split_amount(total: Decimal) -> dict:
-    """Divide un precio con IVA incluido en base gravada + IVA, en centavos."""
-    rate = Decimal(str(settings.VAT_RATE))
-    total_cents = to_cents(total)
-    base_cents = int((Decimal(total_cents) / (1 + rate)).to_integral_value(rounding=ROUND_HALF_UP))
-    tax_cents = total_cents - base_cents
+    """Divide un precio con IVA incluido en base gravada + IVA, en centavos enteros.
+
+    Siempre cumple amount == amountWithTax + tax y tax == redondeo(base × IVA). Si el precio no
+    admite esa separación exacta lanza InexactVATPrice: no se cobra un monto que no cuadre.
+    """
+    base_cents, tax_cents = split_vat_included(total)
     return {
-        "amount": total_cents,
+        "amount": base_cents + tax_cents,
         "amountWithoutTax": 0,
         "amountWithTax": base_cents,
         "tax": tax_cents,
