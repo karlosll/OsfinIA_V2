@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load osfin %}
+{% block body %}
+<div class="flex min-h-screen">
+  <input type="checkbox" id="nav" class="peer sr-only">
+  <aside class="fixed inset-y-0 left-0 z-50 flex w-[264px] max-w-[82vw] -translate-x-full flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-5 py-6 transition-transform peer-checked:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+    <a href="{% url 'web:dashboard' %}" aria-label="Osfin — Inicio">{% include "_logo.html" %}</a>
+    <nav class="flex flex-col gap-1" aria-label="Navegación">
+      <a class="nav-link {% active 'web:dashboard' %}" href="{% url 'web:dashboard' %}">Dashboard</a>
+      <a class="nav-link {% active 'web:movements' 'web:movement_new' 'web:movement_edit' %}" href="{% url 'web:movements' %}">Movimientos</a>
+      <a class="nav-link {% active 'web:budgets' 'web:budget_edit' %}" href="{% url 'web:budgets' %}">Presupuestos</a>
+      <a class="nav-link {% active 'web:recurring' 'web:recurring_edit' %}" href="{% url 'web:recurring' %}">Pagos fijos</a>
+      <a class="nav-link {% active 'web:debts' 'web:debt_edit' %}" href="{% url 'web:debts' %}">Quién me debe</a>
+      <a class="nav-link {% active 'web:reports' %}" href="{% url 'web:reports' %}">Reportes</a>
+      <p class="mt-4 mb-1 px-4 text-[11px] font-bold uppercase tracking-wider text-ink-3">Cuenta</p>
+      <a class="nav-link {% active 'web:whatsapp' %}" href="{% url 'web:whatsapp' %}">WhatsApp</a>
+      <a class="nav-link {% active 'web:integrations' %}" href="{% url 'web:integrations' %}">Captura automática</a>
+      <a class="nav-link {% active 'web:accounts' 'web:account_edit' %}" href="{% url 'web:accounts' %}">Cuentas y tarjetas</a>
+      <a class="nav-link {% active 'web:plan' 'web:checkout' %}" href="{% url 'web:plan' %}">Mi plan</a>
+      <a class="nav-link {% active 'web:settings' %}" href="{% url 'web:settings' %}">Configuración</a>
+      <a class="nav-link {% active 'web:support' %}" href="{% url 'web:support' %}">Soporte</a>
+      <a class="nav-link {% active 'web:privacy' %}" href="{% url 'web:privacy' %}">Privacidad</a>
+    </nav>
+    <div class="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand font-bold">{{ request.user.first_name|first|upper }}</span>
+        <span class="min-w-0 leading-tight">
+          <span class="block text-sm font-bold truncate">{{ request.user.full_name|default:request.user.email }}</span>
+          <span class="block text-xs text-ink-3 truncate">{{ request.user.email }}</span>
+        </span>
+      </div>
+      <form method="post" action="{% url 'web:logout' %}">{% csrf_token %}<button class="btn-ghost btn-sm w-full">Cerrar sesión</button></form>
+    </div>
+  </aside>
+  <label for="nav" class="fixed inset-0 z-40 hidden bg-black/50 peer-checked:block lg:hidden" aria-hidden="true"></label>
+
+  <main class="min-w-0 flex-1 px-4 pb-12 sm:px-6">
+    <header class="sticky top-0 z-30 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3.5 sm:-mx-6 sm:px-6">
+      <label for="nav" class="inline-flex size-10 items-center justify-center rounded-sm border border-line lg:hidden" aria-label="Abrir menú">
+        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </label>
+      <div class="mr-auto">
+        <h1 class="text-xl sm:text-2xl">{% block heading %}{% endblock %}</h1>
+        {% block subheading %}{% endblock %}
+      </div>
+      {% block actions %}
+      {% if WHATSAPP_LINK %}<a href="{{ WHATSAPP_LINK }}" target="_blank" rel="noopener" class="btn-soft btn-sm">
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 01-8.5 8.5c-1.35 0-2.61-.32-3.72-.88L3 21l1.9-5.7A8.5 8.5 0 1121 11.5z"/></svg>
+        Osfin en WhatsApp</a>{% endif %}
+      {% endblock %}
+    </header>
+    {% include "_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

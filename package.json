@@ -1,0 +1,14 @@
+{
+  "name": "osfin-ui",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/css/app.css -o ./static/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./assets/css/app.css -o ./static/css/app.css --watch",
+    "vendor": "cp node_modules/htmx.org/dist/htmx.min.js static/js/htmx.min.js"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "htmx.org": "^2.0.4"
+  }
+}

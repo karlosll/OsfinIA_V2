@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: osfin
+          POSTGRES_PASSWORD: osfin
+          POSTGRES_DB: osfin
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U osfin" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://osfin_app:osfin_app@localhost:5432/osfin
+      DEBUG: "true"
+      SECRET_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usuario de la app sin superusuario (para probar RLS de verdad)
+        run: |
+          PGPASSWORD=osfin psql -h localhost -U osfin -d osfin -c \
+            "CREATE ROLE osfin_app LOGIN PASSWORD 'osfin_app' NOSUPERUSER NOBYPASSRLS CREATEDB;
+             ALTER DATABASE osfin OWNER TO osfin_app; ALTER SCHEMA public OWNER TO osfin_app;"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run vendor && npm run build:css
+      - run: ruff check .
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: pytest -q --create-db
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t osfin:ci .

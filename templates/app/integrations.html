@@ -1,0 +1,59 @@
+{% extends "app/base_app.html" %}
+{% block title %}Captura automática{% endblock %}
+{% block heading %}Captura automática{% endblock %}
+{% block subheading %}<p class="text-sm text-ink-2">Registra tus consumos con tarjeta sin escribir nada: reenvía los correos o notificaciones de tu banco.</p>{% endblock %}
+{% block content %}
+{% if not premium %}<div class="flash-info mb-5">La captura automática es parte de <a class="link" href="{% url 'web:plan' %}">Premium</a>.</div>{% endif %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    <p class="eyebrow">Opción 1</p>
+    <h2 class="card-title mt-1">Reenvío de correos del banco</h2>
+    {% if email_address %}
+    <div class="flex flex-wrap items-center gap-2 rounded-sm border border-line bg-surface-2 p-3">
+      <code class="mr-auto break-all text-sm">{{ email_address }}</code>
+      <button type="button" class="btn-ghost btn-sm" data-copy="{{ email_address }}">Copiar</button>
+    </div>
+    <ol class="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm text-ink-2">
+      <li>En Gmail: Configuración → Reenvío y correo POP/IMAP → Agregar una dirección de reenvío.</li>
+      <li>Pega la dirección de arriba. Gmail enviará un código de confirmación: lo verás aquí abajo.</li>
+      <li>Crea un filtro con el remitente de tu banco (Pichincha, Guayaquil, Produbanco o Pacífico) y elige “Reenviar a” esta dirección.</li>
+    </ol>
+    {% if verification %}
+    <div class="flash-warning mt-4 text-sm"><b>Correo de verificación recibido</b> ({{ verification.created_at|date:"d/m H:i" }}):<pre class="mt-2 whitespace-pre-wrap text-xs">{{ verification.content_text|truncatechars:600 }}</pre></div>
+    {% endif %}
+    {% else %}
+    <p class="text-ink-2">La recepción de correos aún no está configurada en el servidor.</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <p class="eyebrow">Opción 2 · Android</p>
+    <h2 class="card-title mt-1">Notificaciones con MacroDroid</h2>
+    <div class="flex flex-wrap items-center gap-2 rounded-sm border border-line bg-surface-2 p-3">
+      <code class="mr-auto break-all text-sm">{{ notif_url }}</code>
+      <button type="button" class="btn-ghost btn-sm" data-copy="{{ notif_url }}">Copiar</button>
+    </div>
+    <ol class="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm text-ink-2">
+      <li>Instala MacroDroid y crea una macro con disparador “Notificación recibida” de la app de tu banco.</li>
+      <li>Acción: “Solicitud HTTP” POST a la URL de arriba, cuerpo JSON <code>{"app": "[app_name]", "title": "[notification_title]", "text": "[notification]"}</code>.</li>
+      <li>Haz una compra de prueba y revisa que aparezca abajo.</li>
+    </ol>
+  </section>
+</div>
+<section class="card mt-6">
+  <h2 class="card-title">Últimos avisos recibidos</h2>
+  <ul class="divide-y divide-line text-sm">
+    {% for r in recent %}
+    <li class="flex flex-wrap items-center gap-3 py-2.5">
+      <span class="badge badge-muted">{{ r.get_channel_display }}</span>
+      <span class="mr-auto min-w-0 truncate text-ink-2">{{ r.sender|default:"—" }} · {{ r.content_text|truncatechars:80 }}</span>
+      <span class="badge {% if r.status == 'processed' %}badge-positive{% elif r.status == 'failed' %}badge-coral{% elif r.status == 'needs_confirmation' %}badge-amber{% else %}badge-muted{% endif %}">{{ r.get_status_display }}</span>
+      <span class="text-xs text-ink-3">{{ r.created_at|date:"d/m H:i" }}</span>
+    </li>
+    {% empty %}<li class="py-4 text-ink-2">Todavía no recibimos nada.</li>{% endfor %}
+  </ul>
+  <form method="post" class="mt-5 border-t border-line pt-4">{% csrf_token %}
+    <button name="rotate" value="1" class="btn-ghost btn-sm" data-confirm="Se generarán una dirección y una URL nuevas; las actuales dejarán de funcionar. ¿Continuar?">Generar direcciones nuevas</button>
+    <p class="help mt-2">Hazlo si crees que alguien más conoce tu dirección o URL.</p>
+  </form>
+</section>
+{% endblock %}

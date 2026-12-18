@@ -1,0 +1,16 @@
+{% extends "panel/base_panel.html" %}
+{% block ptitle %}Planes{% endblock %}
+{% block heading %}Planes y precios{% endblock %}
+{% block content %}
+<p class="flash-info mb-5 text-sm">Los cambios de precio aplican a pagos nuevos. Las suscripciones vigentes mantienen lo que pagaron hasta su vencimiento.</p>
+<div class="grid gap-6 lg:grid-cols-3">
+  {% for p, f in forms_list %}
+  <form method="post" class="card flex flex-col gap-4">{% csrf_token %}
+    <input type="hidden" name="plan" value="{{ p.pk }}">
+    <p class="eyebrow">{{ p.code }}</p>
+    {% for field in f %}{% include "_field.html" %}{% endfor %}
+    <button class="btn-primary">Guardar</button>
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}

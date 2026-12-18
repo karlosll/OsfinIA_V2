@@ -1,0 +1,28 @@
+{% extends "app/base_app.html" %}
+{% block title %}Configuración{% endblock %}
+{% block heading %}Configuración{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="card-title">Ingreso y ciclo</h2>
+    <p class="help mb-4">Tu ciclo empieza el día que cobras. Con tu ingreso mensual, tus pagos fijos y tu meta de ahorro calculamos cuánto puedes gastar cada día.</p>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      <input type="hidden" name="income" value="1">
+      {% for field in income_form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary self-start">Guardar</button>
+    </form>
+  </section>
+  <section class="card h-fit">
+    <h2 class="card-title">Perfil</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      <input type="hidden" name="profile" value="1">
+      {% for field in profile_form %}{% include "_field.html" %}{% endfor %}
+      <div class="field"><span class="label">Correo</span><p class="input opacity-70">{{ request.user.email }}</p></div>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn-primary">Guardar</button>
+        <a href="{% url 'web:password_reset' %}" class="btn-ghost">Cambiar contraseña</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

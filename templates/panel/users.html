@@ -1,0 +1,26 @@
+{% extends "panel/base_panel.html" %}
+{% block ptitle %}Usuarios{% endblock %}
+{% block heading %}Usuarios{% endblock %}
+{% block content %}
+<form class="card mb-5 flex flex-wrap gap-3 p-4">
+  <input type="search" name="q" value="{{ q }}" placeholder="Correo, nombre o últimos dígitos del celular" class="input flex-1 min-w-[220px]">
+  <select name="status" class="input w-auto"><option value="">Todos los planes</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn-primary">Buscar</button>
+</form>
+<div class="card overflow-x-auto p-0 sm:p-0">
+  <table class="table min-w-[640px]">
+    <thead><tr><th class="pl-5">Usuario</th><th>Registro</th><th>Plan</th><th class="pr-5 text-right">Estado</th></tr></thead>
+    <tbody>
+    {% for u in page %}
+      <tr>
+        <td class="pl-5"><a class="font-semibold hover:text-brand" href="{% url 'panel:user_detail' u.pk %}">{{ u.full_name|default:"—" }}</a><span class="block text-xs text-ink-3">{{ u.email }}</span></td>
+        <td>{{ u.date_joined|date:"d/m/Y" }}</td>
+        <td>{% with s=u.subscription %}{% if s %}{{ s.plan.name }} <span class="text-xs text-ink-3">· {{ s.get_status_display }}</span>{% endif %}{% endwith %}</td>
+        <td class="pr-5 text-right">{% if u.blocked_at %}<span class="badge badge-coral">Bloqueado</span>{% elif not u.is_active %}<span class="badge badge-muted">Inactivo</span>{% else %}<span class="badge badge-positive">Activo</span>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="4" class="py-8 text-center text-ink-2">Sin resultados.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "panel/_pager.html" %}
+{% endblock %}

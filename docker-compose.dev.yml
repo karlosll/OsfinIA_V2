@@ -1,0 +1,19 @@
+# Solo para desarrollo local: PostgreSQL en el puerto 5432.
+# docker compose -f docker-compose.dev.yml up -d   →   python manage.py runserver
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      APP_DB_NAME: osfin
+      APP_DB_USER: osfin
+      APP_DB_PASSWORD: osfin
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-osfin.sh:ro
+volumes:
+  pgdata_dev:

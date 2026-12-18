@@ -1,0 +1,101 @@
+/* Osfin V2 — sistema visual heredado de la V1: "Tech-Finance" oscuro y sobrio.
+   Azul del logo como acento, verde para lo positivo, ámbar y coral para alertas.
+   Se compila con: npm run build:css */
+@import "tailwindcss";
+@source "../../templates";
+@source "../../osfin";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+
+  --color-bg: #0B0C10;
+  --color-surface: #14151B;
+  --color-surface-2: #1B1D25;
+  --color-line: #2A2D38;
+  --color-line-strong: #363A47;
+
+  --color-brand: #0087F6;
+  --color-brand-strong: #2A97FF;
+  --color-positive: #2BA24C;
+  --color-positive-strong: #33B356;
+  --color-platinum: #8FC0A9;
+  --color-amber: #E0A62E;
+  --color-coral: #E5576F;
+
+  --color-ink: #EDEEF2;
+  --color-ink-2: #9A9CAE;
+  --color-ink-3: #62667A;
+
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 32px;
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased leading-relaxed;
+  }
+  h1, h2, h3 { @apply font-extrabold tracking-tight leading-tight; }
+  a { @apply transition-colors; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  [x-cloak] { display: none !important; }
+}
+
+@layer components {
+  /* Botones */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-brand text-white hover:bg-brand-strong; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-line text-ink hover:border-brand hover:text-brand; }
+  .btn-soft { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-brand/30 bg-brand/10 text-brand hover:bg-brand/15 hover:border-brand; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-coral/40 bg-coral/10 text-coral hover:bg-coral/20; }
+  .btn-positive { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-positive text-white hover:bg-positive-strong; }
+  .btn-sm { @apply px-3.5 py-2 text-xs; }
+  .link { @apply text-brand hover:text-brand-strong font-semibold; }
+
+  /* Superficies */
+  .card { @apply rounded-md border border-line bg-surface p-6; }
+  .card-title { @apply text-base font-bold mb-4; }
+  .stat-label { @apply text-xs uppercase tracking-wider text-ink-2 mb-2; }
+  .stat-value { @apply text-3xl font-extrabold; }
+  .stat-hint { @apply text-xs text-ink-2 mt-1.5; }
+  .eyebrow { @apply inline-block text-xs font-bold uppercase tracking-[0.08em] text-brand mb-3; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .badge-brand { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-brand/10 text-brand; }
+  .badge-positive { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-positive/12 text-positive-strong; }
+  .badge-amber { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber/15 text-amber; }
+  .badge-coral { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-coral/12 text-coral; }
+  .badge-muted { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-surface-2 text-ink-2; }
+
+  /* Formularios */
+  .field { @apply flex flex-col gap-2; }
+  .label { @apply text-sm font-semibold text-ink-2; }
+  .input { @apply w-full rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15; }
+  .help { @apply text-xs text-ink-3; }
+  .error { @apply text-xs text-coral; }
+  .checkbox { @apply size-4 accent-brand; }
+
+  /* Tablas */
+  .table { @apply w-full text-sm; }
+  .table th { @apply text-left text-xs uppercase tracking-wider text-ink-3 font-semibold pb-3 border-b border-line; }
+  .table td { @apply py-3 border-b border-line/60 align-middle; }
+
+  /* Navegación lateral */
+  .nav-link { @apply flex items-center gap-3 rounded-sm px-4 py-3 text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink; }
+  .nav-link.is-active { @apply bg-brand/10 text-brand; }
+
+  /* Mensajes */
+  .flash { @apply rounded-sm border px-4 py-3 text-sm; }
+  .flash-success { @apply rounded-sm border px-4 py-3 text-sm border-positive/35 bg-positive/10 text-positive-strong; }
+  .flash-error { @apply rounded-sm border px-4 py-3 text-sm border-coral/35 bg-coral/10 text-coral; }
+  .flash-info { @apply rounded-sm border px-4 py-3 text-sm border-brand/35 bg-brand/10 text-brand; }
+  .flash-warning { @apply rounded-sm border px-4 py-3 text-sm border-amber/35 bg-amber/10 text-amber; }
+
+  /* Barra de progreso de presupuesto */
+  .meter { @apply h-2 w-full overflow-hidden rounded-full bg-surface-2; }
+  .meter > span { @apply block h-full rounded-full; }
+
+  .htmx-indicator { @apply opacity-0 transition-opacity; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { @apply opacity-100; }
+}

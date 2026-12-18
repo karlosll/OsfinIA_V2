@@ -1,0 +1,25 @@
+{% extends "panel/base_panel.html" %}
+{% block ptitle %}Soporte{% endblock %}
+{% block heading %}Soporte{% endblock %}
+{% block content %}
+<nav class="mb-5 flex gap-2">
+  <a href="?status=open" class="btn-sm {% if status == 'open' %}btn-primary{% else %}btn-ghost{% endif %}">Abiertas</a>
+  <a href="?status=answered" class="btn-sm {% if status == 'answered' %}btn-primary{% else %}btn-ghost{% endif %}">Respondidas</a>
+  <a href="?status=closed" class="btn-sm {% if status == 'closed' %}btn-primary{% else %}btn-ghost{% endif %}">Cerradas</a>
+</nav>
+<div class="flex flex-col gap-4">
+{% for s in items %}
+  <article class="card">
+    <p class="flex flex-wrap gap-2"><b class="mr-auto">{{ s.subject }}</b><a class="link text-sm" href="{% url 'panel:user_detail' s.user.pk %}">{{ s.user.email }}</a><span class="text-xs text-ink-3">{{ s.created_at|date:"d/m/Y H:i" }}</span></p>
+    <p class="mt-2 whitespace-pre-line text-sm text-ink-2">{{ s.message }}</p>
+    {% if s.answer %}<div class="mt-3 rounded-sm bg-brand/10 p-3 text-sm"><b>Respuesta:</b> {{ s.answer }}</div>{% endif %}
+    {% if s.status == "open" %}
+    <form method="post" class="mt-4 flex flex-col gap-3">{% csrf_token %}<input type="hidden" name="ticket" value="{{ s.pk }}">
+      <textarea name="answer" rows="3" class="input" placeholder="Respuesta (se envía por correo)"></textarea>
+      <button class="btn-primary self-start">Responder</button>
+    </form>
+    {% endif %}
+  </article>
+{% empty %}<div class="card text-ink-2">No hay solicitudes en este estado.</div>{% endfor %}
+</div>
+{% endblock %}

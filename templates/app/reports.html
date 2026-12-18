@@ -1,0 +1,28 @@
+{% extends "app/base_app.html" %}{% load osfin %}
+{% block title %}Reportes{% endblock %}
+{% block heading %}Reporte de {{ month|date:"F Y" }}{% endblock %}
+{% block actions %}
+<a href="?month={{ prev_month }}" class="btn-ghost btn-sm">← Anterior</a>
+{% if next_month %}<a href="?month={{ next_month }}" class="btn-ghost btn-sm">Siguiente →</a>{% endif %}
+{% endblock %}
+{% block content %}
+<section class="grid gap-5 sm:grid-cols-3">
+  <article class="card"><p class="stat-label">Ingresos</p><p class="stat-value text-positive">{{ report.income|money }}</p></article>
+  <article class="card"><p class="stat-label">Gastos</p><p class="stat-value">{{ report.expense|money }}</p></article>
+  <article class="card"><p class="stat-label">Balance</p><p class="stat-value {% if report.net < 0 %}text-coral{% else %}text-positive{% endif %}">{{ report.net|money }}</p><p class="stat-hint">{{ report.count }} movimientos</p></article>
+</section>
+<section class="card mt-6">
+  <h2 class="card-title">Gastos por categoría</h2>
+  {% if report.categories %}
+  <ul class="flex flex-col gap-4">
+    {% for c in report.categories %}
+    <li>
+      <div class="flex justify-between text-sm"><span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full" style="background: {{ c.color }}"></span>{{ c.name }}</span><span class="font-semibold">{{ c.total|money }} <span class="text-ink-3">· {{ c.pct }}%</span></span></div>
+      <div class="meter mt-1.5"><span style="width: {{ c.pct }}%; background: {{ c.color }}"></span></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="text-ink-2">No hay gastos confirmados en este mes.</p>{% endif %}
+</section>
+<p class="mt-4 text-sm text-ink-3">¿Necesitas el detalle? <a class="link" href="{% url 'web:export_csv' %}">Descarga tus movimientos en CSV</a>.</p>
+{% endblock %}

@@ -1,0 +1,20 @@
+# Despliegue manual al Droplet (Actions → Deploy → Run workflow).
+# Secretos del repositorio necesarios: DROPLET_HOST, DROPLET_USER (osfin), DROPLET_SSH_KEY (clave privada).
+name: Deploy
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Desplegar por SSH
+        env:
+          HOST: ${{ secrets.DROPLET_HOST }}
+          USER: ${{ secrets.DROPLET_USER }}
+          KEY: ${{ secrets.DROPLET_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && echo "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          ssh "$USER@$HOST" "cd ~/osfin && ./scripts/deploy.sh"

@@ -1,0 +1,52 @@
+{% extends "public/base_public.html" %}{% load osfin %}
+{% block title %}Tus finanzas por WhatsApp{% endblock %}
+{% block content %}
+<section class="mx-auto grid max-w-[1180px] items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
+  <div>
+    <span class="eyebrow">Finanzas personales con IA</span>
+    <h1 class="text-4xl sm:text-5xl">Escribe <span class="text-brand">“15 gasolina”</span> y Osfin hace el resto.</h1>
+    <p class="mt-5 max-w-xl text-lg text-ink-2">Registra gastos e ingresos por WhatsApp en segundos, con texto, notas de voz o fotos de comprobantes. Osfin te dice cuánto puedes gastar hoy y te avisa antes de pasarte del presupuesto.</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="{% url 'web:register' %}" class="btn-primary">Empezar gratis · 14 días Premium</a>
+      <a href="#planes" class="btn-ghost">Ver planes</a>
+    </div>
+    <p class="mt-4 text-sm text-ink-3">Sin tarjeta. Nunca te pedimos claves de tu banca en línea.</p>
+  </div>
+  <div class="card p-5 shadow-card">
+    <div class="space-y-3 text-sm">
+      <p class="ml-auto w-fit max-w-[80%] rounded-sm bg-brand/15 px-4 py-2.5">gasté 20 en KFC con tarjeta</p>
+      <p class="w-fit max-w-[85%] rounded-sm bg-surface-2 px-4 py-2.5">✅ Gasto $20.00 · Comida y restaurantes · KFC<br>Hoy puedes gastar $18.40.</p>
+      <p class="ml-auto w-fit max-w-[80%] rounded-sm bg-brand/15 px-4 py-2.5">¿cuánto puedo gastar hoy?</p>
+      <p class="w-fit max-w-[85%] rounded-sm bg-surface-2 px-4 py-2.5">Hoy puedes gastar <b>$18.40</b>.<br>Te quedan $312.00 para 12 días.<br>Ya aparté $45.00 de pagos fijos.</p>
+      <p class="w-fit max-w-[85%] rounded-sm bg-amber/10 px-4 py-2.5 text-amber">⚠️ Llevas 82% de tu presupuesto de Comida.</p>
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-[1180px] px-6 py-12">
+  <div class="grid gap-5 md:grid-cols-3">
+    <article class="card"><h3 class="text-lg">Registra como hablas</h3><p class="mt-2 text-ink-2">Texto, nota de voz o foto del comprobante. Osfin entiende “ayer 12 almuerzo” o “cobré 1200”.</p></article>
+    <article class="card"><h3 class="text-lg">Sabe cuánto puedes gastar hoy</h3><p class="mt-2 text-ink-2">Con tu sueldo, tus pagos fijos y tu meta de ahorro calcula un monto diario realista.</p></article>
+    <article class="card"><h3 class="text-lg">Captura automática</h3><p class="mt-2 text-ink-2">Reenvía las alertas de tu banco o las notificaciones del celular y tus movimientos llegan solos.</p></article>
+    <article class="card"><h3 class="text-lg">Presupuestos con alertas</h3><p class="mt-2 text-ink-2">Te avisamos al 80% y al 100% de cada presupuesto, una sola vez por ciclo.</p></article>
+    <article class="card"><h3 class="text-lg">Pagos fijos y deudas</h3><p class="mt-2 text-ink-2">Recordatorios de arriendo, servicios y de quién te debe dinero.</p></article>
+    <article class="card"><h3 class="text-lg">Tus datos protegidos</h3><p class="mt-2 text-ink-2">Cifrado, sin claves bancarias, audios que se borran al transcribir y control total para descargar o borrar tus datos.</p></article>
+  </div>
+</section>
+
+<section id="planes" class="mx-auto max-w-[1180px] px-6 py-12">
+  <h2 class="text-center text-3xl">Planes</h2>
+  <p class="mx-auto mt-3 max-w-xl text-center text-ink-2">Todos empiezan con 14 días de Premium gratis.</p>
+  <div class="mt-10 grid gap-5 md:grid-cols-3">
+    {% for p in plans %}
+    <article class="card flex flex-col {% if p.code == 'premium_monthly' %}border-brand{% endif %}">
+      <h3 class="text-lg">{{ p.name }}</h3>
+      <p class="mt-3 text-4xl font-extrabold">{{ p.price|money }}<span class="text-base font-medium text-ink-3">{% if p.interval == 'month' %}/mes{% elif p.interval == 'year' %}/año{% endif %}</span></p>
+      <ul class="mt-5 space-y-2 text-sm text-ink-2">{% for f in p.features %}<li>✓ {{ f }}</li>{% endfor %}</ul>
+      <a href="{% url 'web:register' %}" class="mt-auto pt-6"><span class="{% if p.is_premium %}btn-primary{% else %}btn-ghost{% endif %} w-full">Empezar</span></a>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="mt-6 text-center text-xs text-ink-3">Precios en USD con IVA incluido.</p>
+</section>
+{% endblock %}

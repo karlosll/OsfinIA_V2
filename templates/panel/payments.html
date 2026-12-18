@@ -1,0 +1,23 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}Pagos{% endblock %}
+{% block heading %}Pagos{% endblock %}
+{% block content %}
+<nav class="mb-5 flex flex-wrap gap-2">
+  {% for v, l in statuses %}<a href="?status={{ v }}" class="btn-sm {% if status == v %}btn-primary{% else %}btn-ghost{% endif %}">{{ l }}</a>{% endfor %}
+  <a href="?status=all" class="btn-sm {% if status == 'all' %}btn-primary{% else %}btn-ghost{% endif %}">Todos</a>
+</nav>
+<div class="card overflow-x-auto p-0 sm:p-0">
+  <table class="table min-w-[720px]">
+    <thead><tr><th class="pl-5">Fecha</th><th>Usuario</th><th>Plan</th><th>Método</th><th>Referencia</th><th class="text-right">Monto</th><th class="pr-5 text-right">Estado</th></tr></thead>
+    <tbody>{% for p in page %}
+      <tr>
+        <td class="pl-5">{{ p.created_at|date:"d/m/Y H:i" }}</td><td>{{ p.user.email }}</td><td>{{ p.plan.name }}</td><td>{{ p.get_method_display }}</td>
+        <td><a class="link" href="{% url 'panel:payment_detail' p.pk %}"><code>{{ p.reference_code }}</code></a>{% for pr in p.proofs.all %}{% if pr.flags %} <span class="badge badge-coral" title="{{ pr.flags|join:', ' }}">⚠ {{ pr.flags|length }}</span>{% endif %}{% endfor %}</td>
+        <td class="text-right">{{ p.amount|money }}</td>
+        <td class="pr-5 text-right"><span class="badge {{ p.status|status_badge }}">{{ p.get_status_display }}</span></td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="py-8 text-center text-ink-2">No hay pagos en este estado.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "panel/_pager.html" %}
+{% endblock %}

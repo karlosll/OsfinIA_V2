@@ -1,0 +1,28 @@
+{% extends "app/base_app.html" %}{% load osfin %}
+{% block title %}Soporte{% endblock %}
+{% block heading %}Soporte{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card h-fit">
+    <h2 class="card-title">Escríbenos</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary self-start">Enviar</button>
+    </form>
+    <p class="help mt-4">Nunca te pediremos tu contraseña ni datos de tus tarjetas.</p>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Tus solicitudes</h2>
+    <ul class="flex flex-col gap-4">
+      {% for s in items %}
+      <li class="rounded-sm border border-line p-4">
+        <p class="flex flex-wrap items-center gap-2"><b class="mr-auto">{{ s.subject }}</b><span class="badge {{ s.status|status_badge }}">{{ s.get_status_display }}</span></p>
+        <p class="mt-1 text-xs text-ink-3">{{ s.created_at|date:"d/m/Y H:i" }}</p>
+        <p class="mt-2 whitespace-pre-line text-sm text-ink-2">{{ s.message }}</p>
+        {% if s.answer %}<div class="mt-3 rounded-sm bg-brand/10 p-3 text-sm"><b>Respuesta:</b> <span class="whitespace-pre-line">{{ s.answer }}</span></div>{% endif %}
+      </li>
+      {% empty %}<li class="text-ink-2">No tienes solicitudes.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

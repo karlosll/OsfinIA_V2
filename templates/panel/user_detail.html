@@ -1,0 +1,61 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}{{ customer.email }}{% endblock %}
+{% block heading %}{{ customer.full_name|default:customer.email }}{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="card xl:col-span-2">
+    <h2 class="card-title">Cuenta</h2>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+      <dt class="text-ink-3">Correo</dt><dd>{{ customer.email }}</dd>
+      <dt class="text-ink-3">Registro</dt><dd>{{ customer.date_joined|date:"d/m/Y H:i" }}</dd>
+      <dt class="text-ink-3">Último ingreso</dt><dd>{{ customer.last_login|date:"d/m/Y H:i"|default:"—" }}</dd>
+      <dt class="text-ink-3">WhatsApp</dt><dd>{% if phone and phone.verified_at %}Vinculado ••{{ phone.phone_e164|slice:"-4:" }}{% else %}No vinculado{% endif %}</dd>
+      <dt class="text-ink-3">Plan</dt><dd>{{ sub.plan.name }} <span class="badge {{ sub.status|status_badge }} ml-1">{{ sub.get_status_display }}</span>{% if sub.current_period_end %} · hasta {{ sub.current_period_end|date:"d/m/Y" }}{% endif %}{% if sub.trial_ends_at and sub.status == "trial" %} · prueba hasta {{ sub.trial_ends_at|date:"d/m/Y" }}{% endif %}</dd>
+      <dt class="text-ink-3">Uso del mes</dt><dd>{{ records_month }} registros · {{ wa_records }} por WhatsApp · costo {{ cost_month|money }}</dd>
+      <dt class="text-ink-3">Estado</dt><dd>{% if customer.blocked_at %}<span class="text-coral">Bloqueado desde {{ customer.blocked_at|date:"d/m/Y" }}</span>{% else %}Activo{% endif %}</dd>
+    </dl>
+    <p class="help mt-4">Por privacidad, aquí no se muestran montos ni movimientos. Para verlos se necesita un acceso temporal aprobado.</p>
+  </section>
+  <aside class="flex flex-col gap-6">
+    <section class="card">
+      <h2 class="card-title">Acciones</h2>
+      <form method="post" class="flex flex-col gap-3">{% csrf_token %}
+        {% if customer.blocked_at %}
+          <button name="action" value="unblock" class="btn-positive">Reactivar cuenta</button>
+        {% else %}
+          <input name="reason" class="input" placeholder="Motivo del bloqueo">
+          <button name="action" value="block" class="btn-danger" data-confirm="¿Bloquear esta cuenta?">Bloquear cuenta</button>
+        {% endif %}
+      </form>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Acceso a finanzas</h2>
+      {% if grant and grant.status == "approved" and grant.is_active %}
+        <p class="text-sm text-ink-2">Acceso aprobado hasta {{ grant.expires_at|time:"H:i" }}.</p>
+        <a href="{% url 'panel:user_finance' customer.pk %}" class="btn-soft mt-3">Ver movimientos</a>
+      {% elif grant and grant.status == "pending" %}
+        <p class="text-sm text-amber">Solicitud pendiente de aprobación.</p>
+      {% else %}
+        <form method="post" class="flex flex-col gap-3">{% csrf_token %}
+          <textarea name="reason" rows="3" class="input" placeholder="Motivo (ej.: ticket de soporte #12, el usuario pidió revisar un cobro)"></textarea>
+          <button name="action" value="request_access" class="btn-ghost">Solicitar acceso temporal</button>
+        </form>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="card-title">Pagos</h2>
+    <ul class="divide-y divide-line text-sm">{% for p in payments %}<li class="flex justify-between py-2"><a class="hover:text-brand" href="{% url 'panel:payment_detail' p.pk %}">{{ p.created_at|date:"d/m/Y" }} · {{ p.plan.name }} · {{ p.get_method_display }}</a><span class="badge {{ p.status|status_badge }}">{{ p.get_status_display }}</span></li>{% empty %}<li class="py-2 text-ink-2">Sin pagos.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Errores recientes y soporte</h2>
+    <ul class="divide-y divide-line text-sm">
+      {% for e in errors %}<li class="py-2"><span class="text-ink-3">{{ e.created_at|date:"d/m H:i" }} · {{ e.get_channel_display }}/{{ e.get_media_type_display }}</span><span class="block text-coral">{{ e.error|truncatechars:120 }}</span></li>{% endfor %}
+      {% for s in support %}<li class="flex justify-between py-2"><span>💬 {{ s.subject }}</span><span class="badge {{ s.status|status_badge }}">{{ s.get_status_display }}</span></li>{% endfor %}
+      {% if not errors and not support %}<li class="py-2 text-ink-2">Nada que reportar.</li>{% endif %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

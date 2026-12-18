@@ -1,0 +1,12 @@
+{% extends "public/auth_base.html" %}
+{% block title %}Panel · Ingresar{% endblock %}
+{% block card %}
+<p class="eyebrow text-amber">Equipo Osfin</p>
+<h1 class="mt-1 text-2xl">Panel interno</h1>
+<form method="post" class="mt-6 flex flex-col gap-4">{% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="flash-error">{{ e }}</p>{% endfor %}
+  {% for field in form %}{% include "_field.html" %}{% endfor %}
+  <button class="btn-primary">Continuar</button>
+</form>
+<p class="help mt-4">Necesitarás tu app de autenticación (Google Authenticator, Authy…).</p>
+{% endblock %}

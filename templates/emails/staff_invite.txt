@@ -1,0 +1,9 @@
+Hola,
+
+Te dieron acceso al panel interno de Osfin. Define tu contraseña aquí:
+
+{{ protocol }}://{{ domain }}{% url 'web:password_reset_confirm' uidb64=uid token=token %}
+
+Luego entra en {{ protocol }}://{{ domain }}{% url 'panel:login' %} y configura la verificación en dos pasos (2FA) con una app autenticadora.
+
+Osfin

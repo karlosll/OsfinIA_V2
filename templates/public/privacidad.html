@@ -1,0 +1,55 @@
+{% extends "public/legal_base.html" %}
+{% block title %}Política de privacidad{% endblock %}
+{% block legal %}
+<h1 class="mt-8 text-3xl">Política de privacidad</h1>
+<p>Esta política explica qué datos tratamos, para qué y qué derechos tienes según la Ley Orgánica de Protección de Datos Personales del Ecuador (LOPDP).</p>
+
+<h2>1. Responsable</h2>
+<p>El responsable del tratamiento es el operador de Osfin. Puedes contactarnos desde la sección Soporte.</p>
+
+<h2>2. Datos que tratamos</h2>
+<ul>
+  <li><b>Cuenta:</b> nombre, correo, contraseña (guardada cifrada con Argon2) y número de WhatsApp vinculado.</li>
+  <li><b>Finanzas que tú registras:</b> montos, fechas, comercios, categorías, alias de cuentas y solo los últimos 4 dígitos de tarjetas.</li>
+  <li><b>Contenido que envías:</b> mensajes de texto, transcripciones de notas de voz, imágenes y PDF de comprobantes, y alertas bancarias que decidas reenviar.</li>
+  <li><b>Pagos:</b> comprobantes de transferencia y datos de la transacción de PayPhone. No guardamos números de tarjeta.</li>
+  <li><b>Uso:</b> registros técnicos y de costos para operar y proteger el servicio.</li>
+</ul>
+
+<h2>3. Lo que nunca pedimos ni guardamos</h2>
+<ul>
+  <li>Usuario y contraseña de tu banca en línea.</li>
+  <li>Número completo de tarjeta, CVV o PIN. Si aparecen en una imagen, se descartan.</li>
+  <li>Cédulas o datos de otras personas que aparezcan en un comprobante.</li>
+</ul>
+
+<h2>4. Finalidad y base legal</h2>
+<p>Tratamos tus datos para prestarte el servicio que contratas (ejecución del contrato) y con tu consentimiento explícito para el procesamiento con IA. Si lo autorizas, usamos tus correcciones, sin datos personales, para mejorar el reconocimiento de mensajes; puedes retirar ese permiso cuando quieras.</p>
+
+<h2>5. Proveedores (encargados del tratamiento)</h2>
+<ul>
+  <li>Meta (WhatsApp Business Platform) para recibir y enviar mensajes.</li>
+  <li>Groq y Google (Gemini) en planes de pago para leer mensajes, audios y comprobantes. Solo enviamos el contenido necesario, sin tu nombre, teléfono ni cédula.</li>
+  <li>PayPhone para pagos con tarjeta.</li>
+  <li>DigitalOcean (servidores), Cloudflare (DNS y correo entrante) y nuestro proveedor de correo saliente.</li>
+</ul>
+<p>Algunos proveedores están fuera del Ecuador; exigimos que apliquen medidas de seguridad adecuadas.</p>
+
+<h2>6. Conservación</h2>
+<ul>
+  <li>Notas de voz: el audio se borra apenas se transcribe; la transcripción se guarda 90 días.</li>
+  <li>Texto original de los mensajes: 90 días. Correos bancarios originales: 30 días.</li>
+  <li>Imágenes de comprobantes: 12 meses, comprimidas y cifradas.</li>
+  <li>Movimientos y presupuestos: mientras tu cuenta exista.</li>
+  <li>Comprobantes de pago de la suscripción: el tiempo que exija la normativa tributaria.</li>
+</ul>
+
+<h2>7. Seguridad</h2>
+<p>Usamos HTTPS, cifrado de archivos en reposo, aislamiento de datos por usuario en la base de datos, verificación en dos pasos para el equipo interno y una bitácora de auditoría. El equipo no ve tus movimientos salvo con un acceso temporal justificado que queda registrado.</p>
+
+<h2>8. Tus derechos</h2>
+<p>Puedes acceder, rectificar, actualizar, eliminar, oponerte y portar tus datos. Desde <b>Privacidad</b> en la app puedes descargar todos tus datos en JSON o CSV y eliminar tu cuenta. Para otros pedidos escríbenos desde Soporte; respondemos en el plazo que fija la ley.</p>
+
+<h2>9. Cambios</h2>
+<p>Te avisaremos de cambios relevantes y pediremos un nuevo consentimiento cuando corresponda.</p>
+{% endblock %}

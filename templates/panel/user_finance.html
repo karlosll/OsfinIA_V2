@@ -1,0 +1,14 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}Finanzas de {{ customer.email }}{% endblock %}
+{% block heading %}Finanzas · {{ customer.email }}{% endblock %}
+{% block content %}
+<p class="flash-warning mb-5">Acceso temporal hasta {{ grant.expires_at|date:"d/m H:i" }}. Esta visita quedó registrada en la auditoría. Motivo: {{ grant.reason }}</p>
+<div class="card overflow-x-auto p-0 sm:p-0">
+  <table class="table min-w-[640px]">
+    <thead><tr><th class="pl-5">Fecha</th><th>Descripción</th><th>Categoría</th><th>Origen</th><th class="text-right">Monto</th><th class="pr-5 text-right">Estado</th></tr></thead>
+    <tbody>{% for tx in txs %}
+      <tr><td class="pl-5">{{ tx.occurred_at|date:"d/m/Y H:i" }}</td><td>{{ tx.description }}</td><td>{{ tx.category.name|default:"—" }}</td><td class="text-xs text-ink-3">{{ tx.get_source_display }}</td><td class="text-right {% if tx.kind == 'income' %}text-positive{% endif %}">{{ tx.amount|money }}</td><td class="pr-5 text-right"><span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-ink-2">Sin movimientos.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}Pago {{ payment.reference_code }}{% endblock %}
+{% block heading %}Pago {{ payment.reference_code }}{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="card xl:col-span-2">
+    <h2 class="card-title">Comprobantes</h2>
+    {% for pr in proofs %}
+      <div class="mb-5">
+        {% if pr.flags %}<div class="flash-error mb-3 text-sm"><b>Revisar:</b> {{ pr.flags|join:" · " }}</div>{% endif %}
+        {% if "pdf" in pr.mime_type %}
+          <a class="btn-soft" href="{% url 'panel:proof_file' pr.pk %}" target="_blank" rel="noopener">Abrir PDF</a>
+        {% else %}
+          <a href="{% url 'panel:proof_file' pr.pk %}" target="_blank" rel="noopener"><img src="{% url 'panel:proof_file' pr.pk %}" alt="Comprobante" class="max-h-[70vh] rounded-md border border-line"></a>
+        {% endif %}
+        {% if pr.extracted %}<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{% for k, v in pr.extracted.items %}<dt class="text-ink-3">{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
+      </div>
+    {% empty %}<p class="text-ink-2">Este pago no tiene comprobantes{% if payment.method != "transfer" %} (pago con PayPhone){% endif %}.</p>{% endfor %}
+  </section>
+  <aside class="flex flex-col gap-6">
+    <section class="card">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-ink-3">Usuario</dt><dd><a class="link" href="{% url 'panel:user_detail' payment.user.pk %}">{{ payment.user.email }}</a></dd>
+        <dt class="text-ink-3">Plan</dt><dd>{{ payment.plan.name }}</dd>
+        <dt class="text-ink-3">Monto esperado</dt><dd class="font-bold">{{ payment.amount|money }}</dd>
+        <dt class="text-ink-3">Método</dt><dd>{{ payment.get_method_display }}</dd>
+        <dt class="text-ink-3">Creado</dt><dd>{{ payment.created_at|date:"d/m/Y H:i" }}</dd>
+        <dt class="text-ink-3">Estado</dt><dd><span class="badge {{ payment.status|status_badge }}">{{ payment.get_status_display }}</span></dd>
+        {% if payment.reviewed_by %}<dt class="text-ink-3">Revisó</dt><dd>{{ payment.reviewed_by.email }} · {{ payment.reviewed_at|date:"d/m H:i" }}</dd>{% endif %}
+        {% if payment.review_note %}<dt class="text-ink-3">Nota</dt><dd>{{ payment.review_note }}</dd>{% endif %}
+        {% if payment.provider_transaction_id %}<dt class="text-ink-3">ID PayPhone</dt><dd>{{ payment.provider_transaction_id }}</dd>{% endif %}
+      </dl>
+    </section>
+    {% if payment.status == "in_review" or payment.status == "pending" %}
+    <section class="card">
+      <h2 class="card-title">Decisión</h2>
+      <form method="post" class="flex flex-col gap-3">{% csrf_token %}
+        <textarea name="note" rows="3" class="input" placeholder="Nota (obligatoria si rechazas; el usuario la verá)"></textarea>
+        <div class="flex gap-3">
+          <button name="action" value="approve" class="btn-positive flex-1">Aprobar</button>
+          <button name="action" value="reject" class="btn-danger flex-1">Rechazar</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

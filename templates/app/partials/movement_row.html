@@ -1,0 +1,16 @@
+{% load osfin %}<tr id="tx-{{ tx.pk }}" class="{% if tx.status == 'discarded' %}opacity-40{% endif %}">
+  <td class="pl-5 whitespace-nowrap text-ink-2">{{ tx.occurred_at|date:"d/m/Y H:i" }}</td>
+  <td><a href="{% url 'web:movement_edit' tx.pk %}" class="hover:text-brand">{{ tx.description|default:"—" }}</a>{% if tx.card_last4 %} <span class="text-xs text-ink-3">••{{ tx.card_last4 }}</span>{% endif %}</td>
+  <td><span class="inline-flex items-center gap-2"><span class="size-2 rounded-full" style="background: {{ tx.category.color|default:'#62667A' }}"></span>{{ tx.category.name|default:"Sin categoría" }}</span></td>
+  <td class="text-xs text-ink-3">{{ tx.get_source_display }}</td>
+  <td class="text-right font-semibold whitespace-nowrap {% if tx.kind == 'income' %}text-positive{% endif %}">{% if tx.kind == 'income' %}+{% else %}-{% endif %}{{ tx.amount|money }}</td>
+  <td class="pr-5 text-right whitespace-nowrap">
+    {% if tx.status == "pending" or tx.status == "duplicate" %}
+      <span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span>
+      <button class="btn-positive btn-sm ml-1" hx-post="{% url 'web:movement_action' tx.pk 'confirm' %}" hx-target="#tx-{{ tx.pk }}" hx-swap="outerHTML" title="Confirmar">✓</button>
+      <button class="btn-ghost btn-sm" hx-post="{% url 'web:movement_action' tx.pk 'discard' %}" hx-target="#tx-{{ tx.pk }}" hx-swap="outerHTML" title="Descartar">✕</button>
+    {% else %}
+      <span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span>
+    {% endif %}
+  </td>
+</tr>

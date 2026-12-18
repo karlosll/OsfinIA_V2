@@ -1,0 +1,40 @@
+{% extends "app/base_app.html" %}{% load osfin %}
+{% block title %}Pagar {{ plan.name }}{% endblock %}
+{% block heading %}Pagar {{ plan.name }}{% endblock %}
+{% block subheading %}<p class="text-sm text-ink-2">{{ plan.price|money }} IVA incluido</p>{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  {% if payphone %}
+  <section class="card h-fit">
+    <p class="eyebrow">Inmediato</p>
+    <h2 class="card-title mt-1">Tarjeta con PayPhone</h2>
+    <p class="text-sm text-ink-2">Paga con tarjeta de débito o crédito en la página segura de PayPhone. Premium se activa al instante.</p>
+    <form method="post" action="{% url 'web:pay_payphone' plan.code %}" class="mt-5">{% csrf_token %}<button class="btn-primary w-full">Pagar {{ plan.price|money }} con PayPhone</button></form>
+    <p class="help mt-3">Osfin no ve ni guarda los datos de tu tarjeta.</p>
+  </section>
+  {% endif %}
+  <section class="card">
+    <p class="eyebrow">Transferencia</p>
+    <h2 class="card-title mt-1">Transferencia o depósito</h2>
+    {% if bank.ACCOUNT_NUMBER %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-ink-3">Banco</dt><dd>{{ bank.BANK_NAME }}</dd>
+      <dt class="text-ink-3">Tipo</dt><dd>{{ bank.ACCOUNT_TYPE }}</dd>
+      <dt class="text-ink-3">Número</dt><dd class="flex items-center gap-2"><b>{{ bank.ACCOUNT_NUMBER }}</b><button type="button" class="btn-ghost btn-sm" data-copy="{{ bank.ACCOUNT_NUMBER }}">Copiar</button></dd>
+      <dt class="text-ink-3">Titular</dt><dd>{{ bank.ACCOUNT_HOLDER }}</dd>
+      {% if bank.HOLDER_ID %}<dt class="text-ink-3">RUC/Cédula</dt><dd>{{ bank.HOLDER_ID }}</dd>{% endif %}
+      <dt class="text-ink-3">Monto</dt><dd><b>{{ payment.amount|money }}</b></dd>
+      <dt class="text-ink-3">Referencia</dt><dd class="flex items-center gap-2"><b class="text-brand">{{ payment.reference_code }}</b><button type="button" class="btn-ghost btn-sm" data-copy="{{ payment.reference_code }}">Copiar</button></dd>
+    </dl>
+    <p class="help mt-3">Escribe la referencia en el concepto de la transferencia para que la validemos más rápido.</p>
+    <form method="post" enctype="multipart/form-data" class="mt-5 flex flex-col gap-4 border-t border-line pt-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary">Enviar comprobante</button>
+      <p class="help">Al enviarlo tendrás Premium por 48 horas mientras lo revisamos.</p>
+    </form>
+    {% else %}
+    <p class="text-ink-2">Los datos de transferencia aún no están configurados. Escríbenos desde <a class="link" href="{% url 'web:support' %}">Soporte</a>.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

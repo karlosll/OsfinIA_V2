@@ -1,0 +1,52 @@
+{% extends "app/base_app.html" %}
+{% block title %}WhatsApp{% endblock %}
+{% block heading %}WhatsApp{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    {% if phone %}
+      <p class="eyebrow text-positive">Vinculado</p>
+      <h2 class="text-2xl font-bold mt-1">+{{ phone.phone_e164 }}</h2>
+      <p class="mt-2 text-ink-2">Escríbele a Osfin como le escribirías a un amigo: <i>“gasté 12 en almuerzo”</i>, <i>“me pagaron 900”</i>, <i>“¿cuánto puedo gastar hoy?”</i>. También puedes mandar audios y fotos de comprobantes (Premium).</p>
+      {% if WHATSAPP_LINK %}<a href="{{ WHATSAPP_LINK }}" target="_blank" rel="noopener" class="btn-primary mt-5">Abrir chat</a>{% endif %}
+      <form method="post" class="mt-6 border-t border-line pt-4">{% csrf_token %}
+        <button name="unlink" value="1" class="btn-danger btn-sm" data-confirm="¿Desvincular este número? Ya no podrás registrar desde WhatsApp hasta vincular otro.">Desvincular número</button>
+      </form>
+    {% else %}
+      <p class="eyebrow">Paso a paso</p>
+      <h2 class="text-xl font-bold mt-1">Vincula tu WhatsApp</h2>
+      <ol class="mt-4 flex flex-col gap-3 text-ink-2 list-decimal pl-5">
+        <li>Genera tu código (dura 30 minutos).</li>
+        <li>Envíalo a Osfin por WhatsApp desde tu número.</li>
+        <li>Listo: esta página se actualiza sola cuando quede vinculado.</li>
+      </ol>
+      {% if code %}
+        <div class="mt-5 rounded-md border border-brand/40 bg-brand/10 p-5 text-center" hx-get="{% url 'web:whatsapp' %}?poll=1" hx-trigger="every 4s" hx-swap="none">
+          <p class="text-sm text-ink-2">Tu código</p>
+          <p class="mt-1 text-3xl font-extrabold tracking-widest">{{ code.message }}</p>
+          <div class="mt-4 flex flex-wrap justify-center gap-3">
+            {% if wa_link %}<a href="{{ wa_link }}" target="_blank" rel="noopener" class="btn-primary">Enviar por WhatsApp</a>{% endif %}
+            <button type="button" class="btn-ghost" data-copy="{{ code.message }}">Copiar código</button>
+          </div>
+          <p class="mt-3 text-xs text-ink-3">Vence a las {{ code.expires_at|time:"H:i" }}. Esperando tu mensaje…</p>
+        </div>
+      {% else %}
+        <form method="post" class="mt-5">{% csrf_token %}<button class="btn-primary">Generar código</button></form>
+      {% endif %}
+    {% endif %}
+  </section>
+  <section class="card h-fit">
+    <h2 class="card-title">Lo que puedes decirle</h2>
+    <ul class="flex flex-col gap-2 text-sm text-ink-2">
+      <li><b class="text-ink">“gasté 8,50 en taxi”</b> — registra un gasto</li>
+      <li><b class="text-ink">“me pagaron 900”</b> — registra un ingreso</li>
+      <li><b class="text-ink">“¿cuánto puedo gastar hoy?”</b> — tu monto seguro del día</li>
+      <li><b class="text-ink">“resumen”</b> — cómo vas en el ciclo</li>
+      <li><b class="text-ink">“presupuestos”</b> — estado de tus límites</li>
+      <li><b class="text-ink">“deshacer”</b> — borra el último registro</li>
+      <li><b class="text-ink">“ayuda”</b> — todos los comandos</li>
+    </ul>
+    <p class="help mt-4">Osfin nunca te pedirá claves, PIN ni códigos de tu banco.</p>
+  </section>
+</div>
+{% endblock %}

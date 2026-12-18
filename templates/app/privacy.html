@@ -1,0 +1,28 @@
+{% extends "app/base_app.html" %}
+{% block title %}Privacidad{% endblock %}
+{% block heading %}Privacidad y mis datos{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="card-title">Tus derechos</h2>
+    <p class="text-sm text-ink-2">Según la Ley Orgánica de Protección de Datos Personales puedes acceder, rectificar, eliminar y llevarte tus datos.</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <a href="{% url 'web:export_json' %}" class="btn-soft">Descargar mis datos (JSON)</a>
+      <a href="{% url 'web:export_csv' %}" class="btn-ghost">Movimientos (CSV)</a>
+      <a href="{% url 'web:legal' 'privacidad' %}" class="btn-ghost">Política de privacidad</a>
+    </div>
+    <h3 class="mt-6 font-bold">Consentimientos</h3>
+    <ul class="mt-2 divide-y divide-line text-sm">
+      {% for c in consents %}<li class="flex justify-between py-2"><span>{{ c.get_kind_display }} <span class="text-ink-3">v{{ c.version }}</span></span><span class="{% if c.granted %}text-positive{% else %}text-ink-3{% endif %}">{% if c.granted %}Otorgado{% else %}Revocado{% endif %} · {{ c.created_at|date:"d/m/Y" }}</span></li>{% empty %}<li class="py-2 text-ink-2">Sin registros.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card h-fit border-coral/40">
+    <h2 class="card-title text-coral">Eliminar mi cuenta</h2>
+    <p class="text-sm text-ink-2">Borramos tus movimientos, presupuestos, archivos y tu número vinculado. Conservamos solo los registros de pago que la ley tributaria nos obliga a guardar. No se puede deshacer.</p>
+    <form method="post" class="mt-4 flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-danger self-start">Eliminar definitivamente</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "public/auth_base.html" %}
+{% block title %}Configurar 2FA{% endblock %}
+{% block card %}
+<h1 class="text-2xl">Activa la verificación en dos pasos</h1>
+<p class="mt-2 text-sm text-ink-2">Escanea el código con tu app de autenticación e ingresa los 6 dígitos que muestra.</p>
+<div class="mx-auto mt-5 w-52 rounded-md bg-white p-3">{{ qr|safe }}</div>
+<p class="mt-3 text-center text-xs text-ink-3">¿No puedes escanear? Clave: <code class="break-all">{{ secret }}</code></p>
+<form method="post" class="mt-5 flex flex-col gap-4">{% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="flash-error">{{ e }}</p>{% endfor %}
+  {% for field in form %}{% include "_field.html" %}{% endfor %}
+  <button class="btn-primary">Activar</button>
+</form>
+{% endblock %}

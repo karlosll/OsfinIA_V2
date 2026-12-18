@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="flex min-h-screen items-center justify-center px-5 py-10">
+  <div class="w-full max-w-[440px]">
+    <a href="{% url 'web:landing' %}" class="mb-8 flex justify-center">{% include "_logo.html" %}</a>
+    <div class="card p-7 sm:p-8">
+      {% include "_messages.html" %}
+      {% block card %}{% endblock %}
+    </div>
+    {% block below %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

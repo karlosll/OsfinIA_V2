@@ -1,0 +1,17 @@
+<table class="table min-w-[720px]">
+  <thead><tr><th class="pl-5">Fecha</th><th>Descripción</th><th>Categoría</th><th>Origen</th><th class="text-right">Monto</th><th class="pr-5 text-right">Estado</th></tr></thead>
+  <tbody>
+    {% for tx in page %}{% include "app/partials/movement_row.html" %}{% empty %}
+    <tr><td colspan="6" class="py-10 text-center text-ink-2">No hay movimientos con esos filtros.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between gap-3 p-4 text-sm">
+  <span class="text-ink-3">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+  <span class="flex gap-2">
+    {% if page.has_previous %}<a class="btn-ghost btn-sm" hx-get="?{% for k, v in filters.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}" hx-target="#movements-table" hx-push-url="true">Anterior</a>{% endif %}
+    {% if page.has_next %}<a class="btn-ghost btn-sm" hx-get="?{% for k, v in filters.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}" hx-target="#movements-table" hx-push-url="true">Siguiente</a>{% endif %}
+  </span>
+</nav>
+{% endif %}

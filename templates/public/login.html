@@ -1,0 +1,15 @@
+{% extends "public/auth_base.html" %}
+{% block title %}Ingresar{% endblock %}
+{% block card %}
+<h1 class="text-2xl mb-6">Ingresa a Osfin</h1>
+<form method="post" class="flex flex-col gap-4">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="flash-error">{{ e }}</p>{% endfor %}
+  {% include "_field.html" with field=form.username %}
+  {% include "_field.html" with field=form.password %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <a href="{% url 'web:password_reset' %}" class="text-sm link self-end">¿Olvidaste tu contraseña?</a>
+  <button class="btn-primary w-full">Ingresar</button>
+</form>
+{% endblock %}
+{% block below %}<p class="mt-5 text-center text-sm text-ink-2">¿No tienes cuenta? <a class="link" href="{% url 'web:register' %}">Créala gratis</a></p>{% endblock %}

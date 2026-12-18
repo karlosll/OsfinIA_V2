@@ -1,0 +1,18 @@
+{% extends "panel/base_panel.html" %}
+{% block ptitle %}Auditoría{% endblock %}
+{% block heading %}Auditoría{% endblock %}
+{% block content %}
+<form class="card mb-5 flex flex-wrap gap-3 p-4">
+  <select name="action" class="input w-auto"><option value="">Todas las acciones</option>{% for a in actions %}<option value="{{ a.action }}" {% if request.GET.action == a.action %}selected{% endif %}>{{ a.action }} ({{ a.n }})</option>{% endfor %}</select>
+  <button class="btn-primary">Filtrar</button>
+</form>
+<div class="card overflow-x-auto p-0 sm:p-0">
+  <table class="table min-w-[760px] text-sm">
+    <thead><tr><th class="pl-5">Fecha</th><th>Acción</th><th>Quién</th><th>Sobre</th><th>Detalle</th><th class="pr-5">IP</th></tr></thead>
+    <tbody>{% for e in page %}
+      <tr><td class="pl-5 whitespace-nowrap">{{ e.created_at|date:"d/m/Y H:i:s" }}</td><td><code>{{ e.action }}</code></td><td>{{ e.actor.email|default:"sistema" }}</td><td>{{ e.subject_user.email|default:"—" }}</td><td class="max-w-[280px] truncate text-xs text-ink-3">{% if e.target_type %}{{ e.target_type }}#{{ e.target_id }} {% endif %}{% for k, v in e.metadata.items %}{{ k }}={{ v }} {% endfor %}</td><td class="pr-5 text-xs text-ink-3">{{ e.ip_address|default:"" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-ink-2">Sin eventos.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "panel/_pager.html" %}
+{% endblock %}

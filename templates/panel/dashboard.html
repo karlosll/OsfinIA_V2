@@ -1,0 +1,34 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}Métricas{% endblock %}
+{% block heading %}Métricas{% endblock %}
+{% block content %}
+{% if payments_pending or support_open %}
+<div class="mb-6 grid gap-3 md:grid-cols-2">
+  {% if payments_pending %}<a href="{% url 'panel:payments' %}" class="flash-warning block">💳 <b>{{ payments_pending }}</b> pago{{ payments_pending|pluralize }} por revisar</a>{% endif %}
+  {% if support_open %}<a href="{% url 'panel:support' %}" class="flash-info block">💬 <b>{{ support_open }}</b> solicitud{{ support_open|pluralize:"es" }} de soporte abierta{{ support_open|pluralize }}</a>{% endif %}
+</div>
+{% endif %}
+<section class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+  <article class="card"><p class="stat-label">Usuarios</p><p class="stat-value">{{ total_users }}</p><p class="stat-hint">{{ signups_30 }} nuevos en 30 días · {{ active_users }} activos</p></article>
+  <article class="card"><p class="stat-label">Premium</p><p class="stat-value text-positive">{{ premium }}</p><p class="stat-hint">{{ trial }} en prueba · {{ past_due }} con pago pendiente</p></article>
+  <article class="card"><p class="stat-label">MRR</p><p class="stat-value">{{ mrr|money }}</p><p class="stat-hint">Cobrado este mes: {{ revenue_month|money }}</p></article>
+  <article class="card"><p class="stat-label">Costo variable del mes</p><p class="stat-value">{{ wa_cost|add:ai_cost|money }}</p><p class="stat-hint">WhatsApp {{ wa_cost|money }} · IA {{ ai_cost|money }} · ${{ cost_per_active }} por activo</p></article>
+</section>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="card-title">Operación</h2>
+    <dl class="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+      <dt class="text-ink-2">Registros este mes</dt><dd class="font-semibold">{{ records_month }}</dd>
+      <dt class="text-ink-2">Entradas con error (7 días)</dt><dd class="font-semibold {% if failed_inputs %}text-coral{% endif %}">{{ failed_inputs }}</dd>
+      <dt class="text-ink-2">Mensajes salientes fallidos (7 días)</dt><dd class="font-semibold {% if failed_messages %}text-coral{% endif %}">{{ failed_messages }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Integraciones</h2>
+    <ul class="grid grid-cols-2 gap-2 text-sm">
+      {% for name, ok in integrations.items %}<li class="flex items-center gap-2"><span class="size-2 rounded-full {% if ok %}bg-positive{% else %}bg-coral{% endif %}"></span>{{ name }} <span class="text-ink-3">{% if ok %}conectado{% else %}pendiente{% endif %}</span></li>{% endfor %}
+    </ul>
+    <p class="help mt-3">Se configuran con variables de entorno. Ver docs/CONECTAR.md.</p>
+  </section>
+</div>
+{% endblock %}

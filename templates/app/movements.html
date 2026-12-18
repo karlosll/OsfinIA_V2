@@ -1,0 +1,19 @@
+{% extends "app/base_app.html" %}
+{% block title %}Movimientos{% endblock %}
+{% block heading %}Movimientos{% endblock %}
+{% block actions %}
+<a href="{% url 'web:export_csv' %}" class="btn-ghost btn-sm">Exportar CSV</a>
+<a href="{% url 'web:movement_new' %}" class="btn-primary btn-sm">Nuevo movimiento</a>
+{% endblock %}
+{% block content %}
+<form class="card mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6" hx-get="{% url 'web:movements' %}" hx-target="#movements-table" hx-trigger="change, input changed delay:400ms" hx-push-url="true">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Buscar" class="input lg:col-span-2">
+  <select name="kind" class="input"><option value="">Todos</option><option value="expense" {% if filters.kind == 'expense' %}selected{% endif %}>Gastos</option><option value="income" {% if filters.kind == 'income' %}selected{% endif %}>Ingresos</option></select>
+  <select name="category" class="input"><option value="">Categoría</option>{% for c in categories %}<option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <select name="status" class="input"><option value="">Estado</option><option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Por confirmar</option><option value="duplicate" {% if filters.status == 'duplicate' %}selected{% endif %}>Posibles duplicados</option><option value="confirmed" {% if filters.status == 'confirmed' %}selected{% endif %}>Confirmados</option></select>
+  <input type="month" name="month" value="{{ filters.month }}" class="input">
+</form>
+<div id="movements-table" class="card overflow-x-auto p-0 sm:p-0">
+  {% include "app/partials/movements_table.html" %}
+</div>
+{% endblock %}

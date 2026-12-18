@@ -1,0 +1,37 @@
+{% extends "panel/base_panel.html" %}
+{% block ptitle %}Equipo{% endblock %}
+{% block heading %}Equipo{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="card xl:col-span-2 overflow-x-auto">
+    <h2 class="card-title">Miembros</h2>
+    <table class="table min-w-[600px]">
+      <thead><tr><th>Persona</th><th>Rol y turno</th><th></th></tr></thead>
+      <tbody>{% for m in members %}
+        <tr class="{% if not m.user.is_active %}opacity-50{% endif %}">
+          <td><b>{{ m.user.full_name|default:"—" }}</b><span class="block text-xs text-ink-3">{{ m.user.email }}{% if m.is_superadmin %} · superadmin{% endif %}</span></td>
+          <td>
+            <form method="post" class="flex flex-wrap gap-2">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}">
+              <select name="role" class="input w-auto">{% for r in roles %}<option value="{{ r.pk }}" {% if m.role_id == r.pk %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+              <input name="on_duty_note" value="{{ m.on_duty_note }}" class="input w-40" placeholder="Turno">
+              <button name="action" value="role" class="btn-ghost btn-sm">Guardar</button>
+            </form>
+          </td>
+          <td class="text-right">{% if m.user.is_active and m.user_id != request.user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}"><button name="action" value="disable" class="btn-danger btn-sm" data-confirm="¿Quitar el acceso de {{ m.user.email }}?">Quitar acceso</button></form>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="mt-5 grid gap-3 sm:grid-cols-3 text-sm">
+      {% for r in roles %}<div class="rounded-sm border border-line p-3"><b>{{ r.name }}</b><p class="text-xs text-ink-3">{{ r.description }}</p></div>{% endfor %}
+    </div>
+  </section>
+  <aside class="card h-fit">
+    <h2 class="card-title">Invitar</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary">Enviar invitación</button>
+      <p class="help">Recibirá un correo para crear su contraseña y luego deberá activar 2FA.</p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

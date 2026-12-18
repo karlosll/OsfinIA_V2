@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+  <div class="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-4">
+    <a href="{% url 'web:landing' %}" class="mr-auto">{% include "_logo.html" %}</a>
+    {% if user.is_authenticated and user.is_customer %}
+      <a href="{% url 'web:dashboard' %}" class="btn-primary btn-sm">Ir a mi panel</a>
+    {% else %}
+      <a href="{% url 'web:login' %}" class="text-sm font-semibold text-ink-2 hover:text-ink">Ingresar</a>
+      <a href="{% url 'web:register' %}" class="btn-primary btn-sm">Crear cuenta gratis</a>
+    {% endif %}
+  </div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer class="border-t border-line mt-16">
+  <div class="mx-auto flex max-w-[1180px] flex-wrap items-center gap-4 px-6 py-8 text-sm text-ink-3">
+    <span class="mr-auto">© {% now "Y" %} Osfin · Ecuador</span>
+    <a href="{% url 'web:legal' 'terminos' %}" class="hover:text-ink">Términos</a>
+    <a href="{% url 'web:legal' 'privacidad' %}" class="hover:text-ink">Privacidad</a>
+  </div>
+</footer>
+{% endblock %}

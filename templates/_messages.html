@@ -1,0 +1,7 @@
+{% if messages %}
+<div class="space-y-2 mb-5" role="status">
+  {% for m in messages %}
+  <p class="{% if m.tags == 'error' %}flash-error{% elif m.tags == 'success' %}flash-success{% elif m.tags == 'warning' %}flash-warning{% else %}flash-info{% endif %}">{{ m }}</p>
+  {% endfor %}
+</div>
+{% endif %}

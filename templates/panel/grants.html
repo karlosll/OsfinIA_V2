@@ -1,0 +1,26 @@
+{% extends "panel/base_panel.html" %}{% load osfin %}
+{% block ptitle %}Accesos temporales{% endblock %}
+{% block heading %}Accesos temporales a finanzas{% endblock %}
+{% block content %}
+<section class="card">
+  <h2 class="card-title">Pendientes</h2>
+  <ul class="divide-y divide-line">
+  {% for g in pending %}
+    <li class="flex flex-wrap items-center gap-3 py-3">
+      <span class="mr-auto min-w-0"><b>{{ g.staff.email }}</b> pide ver a <b>{{ g.subject.email }}</b><span class="block text-sm text-ink-2">{{ g.reason }}</span></span>
+      <form method="post" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="grant" value="{{ g.pk }}">
+        <select name="hours" class="input w-auto"><option value="1">1 h</option><option value="2" selected>2 h</option><option value="8">8 h</option><option value="24">24 h</option></select>
+        <button name="action" value="approve" class="btn-positive btn-sm">Aprobar</button>
+        <button name="action" value="deny" class="btn-ghost btn-sm">Rechazar</button>
+      </form>
+    </li>
+  {% empty %}<li class="py-4 text-ink-2">No hay solicitudes pendientes.</li>{% endfor %}
+  </ul>
+</section>
+<section class="card mt-6">
+  <h2 class="card-title">Historial</h2>
+  <ul class="divide-y divide-line text-sm">
+  {% for g in recent %}<li class="flex flex-wrap justify-between gap-2 py-2"><span>{{ g.created_at|date:"d/m H:i" }} · {{ g.staff.email }} → {{ g.subject.email }}</span><span><span class="badge {{ g.status|status_badge }}">{{ g.get_status_display }}</span>{% if g.approved_by %} <span class="text-ink-3">por {{ g.approved_by.email }}</span>{% endif %}</span></li>{% empty %}<li class="py-2 text-ink-2">Sin historial.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

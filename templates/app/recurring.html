@@ -1,0 +1,50 @@
+{% extends "app/base_app.html" %}{% load osfin %}
+{% block title %}Pagos fijos{% endblock %}
+{% block heading %}Pagos fijos{% endblock %}
+{% block subheading %}<p class="text-sm text-ink-2">Arriendo, internet, plan del celular… los reservamos del dinero disponible y te recordamos antes.</p>{% endblock %}
+{% block content %}
+{% if not premium %}<div class="flash-info mb-5">Los pagos fijos y sus recordatorios son parte de <a class="link" href="{% url 'web:plan' %}">Premium</a>. Puedes ver los que ya tienes.</div>{% endif %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="xl:col-span-2 flex flex-col gap-6">
+    {% if pending %}
+    <div class="card">
+      <h2 class="card-title">Por pagar en este ciclo</h2>
+      <ul class="divide-y divide-line">
+        {% for rp, due in pending %}
+        <li class="flex flex-wrap items-center gap-3 py-3">
+          <span class="mr-auto"><b>{{ rp.name }}</b> <span class="text-sm text-ink-2">· vence {{ due|date:"d/m" }}</span></span>
+          <span class="font-semibold">{{ rp.amount|money }}</span>
+          <form method="post" action="{% url 'web:recurring_paid' rp.pk %}">{% csrf_token %}<button class="btn-positive btn-sm">Ya lo pagué</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="card overflow-x-auto p-0 sm:p-0">
+      <table class="table min-w-[560px]">
+        <thead><tr><th class="pl-5">Nombre</th><th>Día</th><th>Categoría</th><th class="text-right">Monto</th><th class="pr-5"></th></tr></thead>
+        <tbody>
+        {% for rp in items %}
+          <tr class="{% if not rp.active %}opacity-50{% endif %}">
+            <td class="pl-5 font-semibold">{{ rp.name }}</td>
+            <td>Día {{ rp.day_of_month }}</td>
+            <td>{{ rp.category.name|default:"—" }}</td>
+            <td class="text-right">{{ rp.amount|money }}</td>
+            <td class="pr-5 text-right"><a href="{% url 'web:recurring_edit' rp.pk %}" class="btn-ghost btn-sm">Editar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="py-10 text-center text-ink-2">No tienes pagos fijos registrados.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="card h-fit">
+    <h2 class="card-title">Nuevo pago fijo</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary" {% if not premium %}disabled{% endif %}>Guardar</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

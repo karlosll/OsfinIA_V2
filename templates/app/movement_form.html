@@ -1,0 +1,23 @@
+{% extends "app/base_app.html" %}
+{% block title %}{% if instance %}Editar movimiento{% else %}Nuevo movimiento{% endif %}{% endblock %}
+{% block heading %}{% if instance %}Editar movimiento{% else %}Nuevo movimiento{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card max-w-2xl grid gap-4 sm:grid-cols-2">{% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="flash-error sm:col-span-2">{{ e }}</p>{% endfor %}
+  {% include "_field.html" with field=form.kind %}
+  {% include "_field.html" with field=form.amount %}
+  {% include "_field.html" with field=form.occurred_at %}
+  {% include "_field.html" with field=form.category %}
+  <div class="sm:col-span-2">{% include "_field.html" with field=form.description %}</div>
+  {% include "_field.html" with field=form.account %}
+  {% include "_field.html" with field=form.payment_method %}
+  {% if instance %}<p class="help sm:col-span-2">Si cambias la categoría, Osfin la recordará para la próxima vez que registres este comercio.</p>{% endif %}
+  <div class="flex gap-3 sm:col-span-2">
+    <button class="btn-primary">Guardar</button>
+    <a href="{% url 'web:movements' %}" class="btn-ghost">Cancelar</a>
+  </div>
+</form>
+{% if instance %}
+<form method="post" action="{% url 'web:movement_action' instance.pk 'discard' %}" class="mt-4">{% csrf_token %}<button class="btn-danger btn-sm">Eliminar movimiento</button></form>
+{% endif %}
+{% endblock %}

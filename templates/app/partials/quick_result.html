@@ -1,0 +1,18 @@
+{% load osfin %}
+{% if out %}
+  {% if out.status == "recorded" %}
+    <p class="flash-success">✅ {{ out.transaction.get_kind_display }} {{ out.transaction.amount|money }} · {{ out.transaction.category.name|default:"Sin categoría" }}{% if out.transaction.description %} · {{ out.transaction.description }}{% endif %}</p>
+  {% elif out.status == "needs_confirmation" or out.status == "duplicate" %}
+    <div class="flash-warning flex flex-wrap items-center gap-3" id="qr-{{ out.transaction.pk }}">
+      <span class="flex-1">{% if out.status == "duplicate" %}Parece duplicado:{% else %}¿Lo registro?{% endif %} {{ out.transaction.amount|money }} · {{ out.transaction.category.name|default:"Sin categoría" }}</span>
+      <button class="btn-positive btn-sm" hx-post="{% url 'web:movement_action' out.transaction.pk 'confirm' %}" hx-vals='{"ctx": "quick"}' hx-target="#qr-{{ out.transaction.pk }}" hx-swap="outerHTML">Sí, registrar</button>
+      <button class="btn-ghost btn-sm" hx-post="{% url 'web:movement_action' out.transaction.pk 'discard' %}" hx-vals='{"ctx": "quick"}' hx-target="#qr-{{ out.transaction.pk }}" hx-swap="outerHTML">No</button>
+    </div>
+  {% elif out.status == "query" %}
+    <p class="flash-info">Eso parece una consulta. Mira tus indicadores arriba o pregúntale al bot por WhatsApp.</p>
+  {% else %}
+    <p class="flash-error">No encontré un monto. Prueba con “12.50 almuerzo” o “cobré 300”.</p>
+  {% endif %}
+{% else %}
+  <p class="flash-error">Escribe un movimiento.</p>
+{% endif %}

@@ -1,0 +1,80 @@
+# Producción en un Droplet: Caddy (HTTPS automático) + Django + worker + PostgreSQL.
+# Uso: cp .env.example .env  &&  (editar .env)  &&  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Falta POSTGRES_SUPERUSER_PASSWORD en .env}
+      POSTGRES_DB: postgres
+      APP_DB_NAME: ${APP_DB_NAME:-osfin}
+      APP_DB_USER: ${APP_DB_USER:-osfin}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Falta APP_DB_PASSWORD en .env}
+    command: >
+      postgres -c shared_buffers=256MB -c effective_cache_size=768MB -c work_mem=8MB
+      -c maintenance_work_mem=64MB -c max_connections=60 -c log_min_duration_statement=500
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-osfin.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    image: osfin:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${APP_DB_USER:-osfin}:${APP_DB_PASSWORD}@db:5432/${APP_DB_NAME:-osfin}
+      MEDIA_ROOT: /app/media
+    command: web
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/salud/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    image: osfin:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${APP_DB_USER:-osfin}:${APP_DB_PASSWORD}@db:5432/${APP_DB_NAME:-osfin}
+      MEDIA_ROOT: /app/media
+    command: worker
+    volumes:
+      - media:/app/media
+    depends_on:
+      web:
+        condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Falta DOMAIN en .env}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

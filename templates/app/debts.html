@@ -1,0 +1,48 @@
+{% extends "app/base_app.html" %}{% load osfin %}
+{% block title %}Quién me debe{% endblock %}
+{% block heading %}Quién me debe{% endblock %}
+{% block content %}
+{% if not premium %}<div class="flash-info mb-5">Las deudas con recordatorios son parte de <a class="link" href="{% url 'web:plan' %}">Premium</a>.</div>{% endif %}
+<section class="mb-6 grid gap-5 sm:grid-cols-2">
+  <article class="card border-l-[3px] border-l-positive"><p class="stat-label">Me deben</p><p class="stat-value text-positive">{{ totals.owed_to_me|money }}</p></article>
+  <article class="card border-l-[3px] border-l-coral"><p class="stat-label">Debo</p><p class="stat-value text-coral">{{ totals.i_owe|money }}</p></article>
+</section>
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="xl:col-span-2 flex flex-col gap-6">
+    <div class="card">
+      <h2 class="card-title">Pendientes</h2>
+      <ul class="divide-y divide-line">
+      {% for d in open %}
+        <li class="flex flex-wrap items-center gap-3 py-3">
+          <span class="badge {% if d.direction == 'owed_to_me' %}badge-positive{% else %}badge-coral{% endif %}">{{ d.get_direction_display }}</span>
+          <span class="mr-auto min-w-0"><b>{{ d.counterparty }}</b>{% if d.due_date %} <span class="text-sm text-ink-2">· {{ d.due_date|date:"d/m/Y" }}</span>{% endif %}{% if d.notes %}<span class="block text-xs text-ink-3 truncate">{{ d.notes }}</span>{% endif %}</span>
+          <span class="font-semibold">{{ d.amount|money }}</span>
+          <form method="post" action="{% url 'web:debt_settle' d.pk %}" class="flex gap-2">{% csrf_token %}
+            <button name="register" value="1" class="btn-positive btn-sm" title="Marca saldada y registra el movimiento">Saldar y registrar</button>
+            <button name="register" value="0" class="btn-ghost btn-sm">Solo saldar</button>
+          </form>
+          <a href="{% url 'web:debt_edit' d.pk %}" class="btn-ghost btn-sm">Editar</a>
+        </li>
+      {% empty %}
+        <li class="py-6 text-ink-2">Nadie te debe y no debes nada. 🎉</li>
+      {% endfor %}
+      </ul>
+    </div>
+    {% if settled %}
+    <div class="card">
+      <h2 class="card-title">Saldadas recientemente</h2>
+      <ul class="divide-y divide-line text-sm text-ink-2">
+        {% for d in settled %}<li class="flex justify-between py-2"><span>{{ d.counterparty }} · {{ d.get_direction_display }}</span><span>{{ d.amount|money }} · {{ d.settled_at|date:"d/m/Y" }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+  <aside class="card h-fit">
+    <h2 class="card-title">Nueva deuda</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary" {% if not premium %}disabled{% endif %}>Guardar</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

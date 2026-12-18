@@ -1,0 +1,30 @@
+{% extends "app/base_app.html" %}
+{% block title %}Cuentas y tarjetas{% endblock %}
+{% block heading %}Cuentas y tarjetas{% endblock %}
+{% block subheading %}<p class="text-sm text-ink-2">Con los últimos 4 dígitos reconocemos tus tarjetas en correos y notificaciones del banco. Nunca pedimos el número completo.</p>{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="xl:col-span-2 grid gap-4 sm:grid-cols-2 h-fit">
+    {% for a in items %}
+    <article class="card">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="font-bold">{{ a.name }} {% if a.is_default %}<span class="badge badge-brand ml-1">Principal</span>{% endif %}</p>
+          <p class="text-sm text-ink-2">{{ a.get_kind_display }}{% if a.bank_name %} · {{ a.bank_name }}{% endif %}{% if a.last4 %} · ••{{ a.last4 }}{% endif %}</p>
+        </div>
+        <a href="{% url 'web:account_edit' a.pk %}" class="btn-ghost btn-sm">Editar</a>
+      </div>
+    </article>
+    {% empty %}
+    <div class="card text-ink-2 sm:col-span-2">Agrega tu efectivo, cuentas y tarjetas para saber con qué pagas.</div>
+    {% endfor %}
+  </section>
+  <aside class="card h-fit">
+    <h2 class="card-title">Nueva cuenta</h2>
+    <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn-primary">Guardar</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

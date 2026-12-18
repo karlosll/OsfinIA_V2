@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load osfin %}
+{% block title %}{% block ptitle %}Panel{% endblock %} · Panel Osfin{% endblock %}
+{% block body %}
+<div class="flex min-h-screen">
+  <input type="checkbox" id="nav" class="peer sr-only">
+  <aside class="fixed inset-y-0 left-0 z-50 flex w-[240px] -translate-x-full flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-5 py-6 transition-transform peer-checked:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+    <a href="{% url 'panel:dashboard' %}">{% include "_logo.html" %}</a>
+    <span class="badge badge-amber self-start">Panel interno</span>
+    <nav class="flex flex-col gap-1">
+      <a class="nav-link {% active 'panel:dashboard' %}" href="{% url 'panel:dashboard' %}">Métricas</a>
+      <a class="nav-link {% active 'panel:users' 'panel:user_detail' 'panel:user_finance' %}" href="{% url 'panel:users' %}">Usuarios</a>
+      <a class="nav-link {% active 'panel:payments' 'panel:payment_detail' %}" href="{% url 'panel:payments' %}">Pagos</a>
+      <a class="nav-link {% active 'panel:support' %}" href="{% url 'panel:support' %}">Soporte</a>
+      <a class="nav-link {% active 'panel:grants' %}" href="{% url 'panel:grants' %}">Accesos temporales</a>
+      <a class="nav-link {% active 'panel:plans' %}" href="{% url 'panel:plans' %}">Planes</a>
+      <a class="nav-link {% active 'panel:staff' %}" href="{% url 'panel:staff' %}">Equipo</a>
+      <a class="nav-link {% active 'panel:audit' %}" href="{% url 'panel:audit' %}">Auditoría</a>
+    </nav>
+    <div class="mt-auto border-t border-line pt-4 text-sm">
+      <p class="font-bold truncate">{{ request.user.full_name|default:request.user.email }}</p>
+      <p class="text-xs text-ink-3">{% if request.staff.is_superadmin %}Superadmin{% else %}{{ request.staff.role.name }}{% endif %}</p>
+      <form method="post" action="{% url 'panel:logout' %}" class="mt-3">{% csrf_token %}<button class="btn-ghost btn-sm w-full">Salir</button></form>
+    </div>
+  </aside>
+  <label for="nav" class="fixed inset-0 z-40 hidden bg-black/50 peer-checked:block lg:hidden"></label>
+  <main class="min-w-0 flex-1 px-4 pb-12 sm:px-6">
+    <header class="sticky top-0 z-30 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3.5 sm:-mx-6 sm:px-6">
+      <label for="nav" class="inline-flex size-10 items-center justify-center rounded-sm border border-line lg:hidden" aria-label="Menú"><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></label>
+      <h1 class="mr-auto text-xl sm:text-2xl">{% block heading %}{% endblock %}</h1>
+      {% block actions %}{% endblock %}
+    </header>
+    {% include "_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

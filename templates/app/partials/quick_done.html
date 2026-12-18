@@ -1,0 +1,1 @@
+{% load osfin %}{% if tx.status == "confirmed" %}<p class="flash-success">✅ Registrado: {{ tx.amount|money }} · {{ tx.category.name|default:"Sin categoría" }}</p>{% else %}<p class="flash-info">Listo, no lo registré.</p>{% endif %}
