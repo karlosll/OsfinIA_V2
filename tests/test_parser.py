@@ -48,3 +48,30 @@ def test_queries_are_not_records():
 def test_money_is_decimal():
     r = parse("gasté 0.1 en chicle", today=TODAY)
     assert isinstance(r.amount, Decimal)
+
+
+@pytest.mark.parametrize("text,amount", [
+    ("un dólar con 5 centavos de chicle", "1.05"),
+    ("un dólar con cinco centavos de chicle", "1.05"),
+    ("compré pan por 2 dólares con 50", "2.50"),
+    ("dos dólares y cincuenta de pan", "2.50"),
+    ("gasté veinte con cincuenta en taxi", "20.50"),
+    ("treinta y cinco dólares con veinticinco en gasolina", "35.25"),
+    ("cobré cien dólares con cincuenta", "100.50"),
+    ("pagué 3 con 5 de bus", "3.50"),
+    ("almuerzo 4 con 50", "4.50"),
+    ("gasté 8 con 75, almuerzo", "8.75"),
+    ("cincuenta centavos de caramelo", "0.50"),
+    ("gasté 75 ctvs en bus", "0.75"),
+])
+def test_dollars_and_cents_as_spoken(text, amount):
+    assert parse(text, today=TODAY).amount == Decimal(amount)
+
+
+@pytest.mark.parametrize("text,amount", [
+    ("gasté 20 con 2 amigos en pizza", "20"),        # "con" de compañía, no de centavos
+    ("gasté 15 con tarjeta en farmacia", "15"),
+    ("gasté 12 en almuerzo con Juan", "12"),
+])
+def test_con_without_cents(text, amount):
+    assert parse(text, today=TODAY).amount == Decimal(amount)

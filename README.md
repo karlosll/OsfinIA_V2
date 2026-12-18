@@ -74,7 +74,7 @@ Lo que registres aparece en la web al instante.
 ### 4. Pruebas automáticas
 
 ```bash
-pytest       # 76 pruebas: parser, cálculos, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
+pytest       # 91 pruebas: parser, cálculos, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
 ruff check .
 ```
 
@@ -121,7 +121,9 @@ Paso a paso en [docs/CONECTAR.md](docs/CONECTAR.md). Cada integración se activa
 
 ### Limitaciones conocidas
 
-- "un dólar con 5 centavos" (número en palabras + centavos) se lee como $0.05; con cifras (`1 dólar con 5 centavos`) funciona bien.
+- Montos dichos como en Ecuador funcionan en cifras o palabras ("un dólar con cinco centavos", "veinte con cincuenta",
+  "dos dólares y cincuenta", "cincuenta centavos"). Con "con" seguido de una sola cifra se asume decena de centavos:
+  "3 con 5" = $3.50 (como 3,5); si se quiere $3.05, decir "3 con 5 centavos" o "3.05".
 - Audio y fotos de comprobantes requieren las claves de IA; sin ellas el bot lo avisa al usuario.
 
 ## Producción

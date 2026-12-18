@@ -99,17 +99,65 @@ class AmountMatch:
     explicit_currency: bool
 
 
-DOLLARS_AND_CENTS_RE = re.compile(r"(?<![\w/.,])(?P<d>\d+) ?(?:dolares|dolar) con (?P<c>\d{1,2})(?P<ct> ?(?:centavos|ctvs))?(?![\w/])")
+# ---------------------------------------------------------------------------
+# Dólares y centavos dichos como en Ecuador: "2 dolares con 50", "un dolar con cinco centavos",
+# "veinte con cincuenta", "dos dolares y cincuenta", "cincuenta centavos".
+# Cada número puede ir en cifras o en palabras.
+# ---------------------------------------------------------------------------
+_WORD = "|".join(sorted((w for w in NUMBER_WORDS if w != "y"), key=len, reverse=True))
+_WORDS = rf"(?:(?:{_WORD})(?: (?:y )?(?:{_WORD}))*)"
+_NUMTOK = rf"(?:\d+|{_WORDS})"
+_CENTS_WORD = r"(?:centavos|centavo|ctvs|ctv)"
+_AFTER = r"(?=$|[,.;:!?]| (?:de|del|en|para|por|al|a|hoy|ayer)\b)"
+
+DOLLARS_AND_CENTS_RE = re.compile(
+    rf"(?<![\w/.,])(?P<d>{_NUMTOK}) ?(?:dolares|dolar|usd) (?:con|y) (?P<c>{_NUMTOK})(?P<ct> ?{_CENTS_WORD})?(?![\w/])"
+)
+# Sin la palabra "dólares": "veinte con cincuenta en taxi". Exige que después venga el final o una palabra
+# como "en", "de", "para" para no confundir "20 con 2 amigos".
+NUM_CON_CENTS_RE = re.compile(
+    rf"(?<![\w/.,])(?P<d>{_NUMTOK}) con (?P<c>{_NUMTOK})(?P<ct> ?{_CENTS_WORD})?(?![\w/]){_AFTER}"
+)
+ONLY_CENTS_RE = re.compile(rf"(?<![\w/.,])(?P<c>{_NUMTOK}) ?{_CENTS_WORD}(?![\w/])")
+
+
+def _token_value(tok: str) -> Decimal | None:
+    tok = tok.strip()
+    if tok.isdigit():
+        return Decimal(tok)
+    return words_to_number(tok.split())
+
+
+def _cents_value(tok: str, explicit_cents: bool) -> Decimal | None:
+    """'50' → 50 ctvs; '5' en cifras sin 'centavos' → 50 ctvs (como 3,5); en palabras o con 'centavos', literal."""
+    value = _token_value(tok)
+    if value is None or value >= 100:
+        return None
+    if tok.strip().isdigit() and len(tok.strip()) == 1 and not explicit_cents:
+        value *= 10
+    return value / 100
+
+
+def _mask(text: str, start: int, end: int) -> str:
+    return text[:start] + " " * (end - start) + text[end:]
 
 
 def find_amounts(text_norm: str) -> list[AmountMatch]:
     found: list[AmountMatch] = []
-    # "2 dolares con 50" = 2.50 (forma habitual de decirlo en Ecuador)
-    for m in DOLLARS_AND_CENTS_RE.finditer(text_norm):
-        cents = m.group("c")
-        value = Decimal(m.group("d")) + Decimal(cents if (len(cents) == 2 or m.group("ct")) else f"{cents}0") / 100
-        found.append(AmountMatch(value=value, start=m.start(), end=m.end(), explicit_currency=True))
-        text_norm = text_norm[:m.start()] + " " * (m.end() - m.start()) + text_norm[m.end():]
+    for regex in (DOLLARS_AND_CENTS_RE, NUM_CON_CENTS_RE):
+        for m in list(regex.finditer(text_norm)):
+            dollars = _token_value(m.group("d"))
+            cents = _cents_value(m.group("c"), bool(m.group("ct")))
+            if dollars is None or cents is None:
+                continue
+            found.append(AmountMatch(value=dollars + cents, start=m.start(), end=m.end(), explicit_currency=True))
+            text_norm = _mask(text_norm, m.start(), m.end())
+    for m in list(ONLY_CENTS_RE.finditer(text_norm)):
+        cents = _token_value(m.group("c"))
+        if cents is None or cents >= 100 or not cents:
+            continue
+        found.append(AmountMatch(value=cents / 100, start=m.start(), end=m.end(), explicit_currency=True))
+        text_norm = _mask(text_norm, m.start(), m.end())
     for m in AMOUNT_RE.finditer(text_norm):
         value = _parse_number_token(m.group("num"))
         if value is None:
