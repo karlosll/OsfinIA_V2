@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.core.paginator import Paginator
+from django.db import transaction as db_tx
 from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -474,12 +475,18 @@ def recurring(request, pk=None):
 @customer_required
 @require_POST
 def recurring_paid(request, pk):
-    rp = get_object_or_404(RecurringPayment, pk=pk, ledger=request.ledger)
-    services.create_transaction(request.ledger, kind=Transaction.Kind.EXPENSE, amount=rp.amount,
-                                category=rp.category, description=rp.name, source=Transaction.Source.RECURRING,
-                                created_by=request.user)
-    rp.last_paid_on = timezone.localdate()
-    rp.save(update_fields=["last_paid_on"])
+    today = timezone.localdate()
+    with db_tx.atomic():
+        # Bloquea la fila: un doble clic o dos pestañas no registran el pago dos veces
+        rp = get_object_or_404(RecurringPayment.objects.select_for_update(), pk=pk, ledger=request.ledger)
+        if rp.last_paid_on == today:
+            messages.info(request, f"El pago de {rp.name} ya estaba registrado hoy.")
+            return redirect("web:recurring")
+        services.create_transaction(request.ledger, kind=Transaction.Kind.EXPENSE, amount=rp.amount,
+                                    category=rp.category, description=rp.name, source=Transaction.Source.RECURRING,
+                                    created_by=request.user)
+        rp.last_paid_on = today
+        rp.save(update_fields=["last_paid_on"])
     messages.success(request, f"Registré el pago de {rp.name}.")
     return redirect("web:recurring")
 
@@ -500,13 +507,16 @@ def debts(request, pk=None):
 @customer_required
 @require_POST
 def debt_settle(request, pk):
-    debt = get_object_or_404(Debt, pk=pk, ledger=request.ledger, settled_at__isnull=True)
-    debt.settled_at = timezone.now()
-    debt.save(update_fields=["settled_at"])
-    if request.POST.get("register") == "1":
-        kind = Transaction.Kind.INCOME if debt.direction == Debt.Direction.THEY_OWE_ME else Transaction.Kind.EXPENSE
-        services.create_transaction(request.ledger, kind=kind, amount=debt.amount,
-                                    description=f"Deuda saldada: {debt.counterparty}", created_by=request.user)
+    with db_tx.atomic():
+        # select_for_update: si llegan dos clics a la vez, el segundo espera y ya la ve saldada (404)
+        debt = get_object_or_404(Debt.objects.select_for_update(), pk=pk, ledger=request.ledger,
+                                 settled_at__isnull=True)
+        debt.settled_at = timezone.now()
+        debt.save(update_fields=["settled_at"])
+        if request.POST.get("register") == "1":
+            kind = Transaction.Kind.INCOME if debt.direction == Debt.Direction.THEY_OWE_ME else Transaction.Kind.EXPENSE
+            services.create_transaction(request.ledger, kind=kind, amount=debt.amount,
+                                        description=f"Deuda saldada: {debt.counterparty}", created_by=request.user)
     messages.success(request, "Deuda marcada como saldada.")
     return redirect("web:debts")
 

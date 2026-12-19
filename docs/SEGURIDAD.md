@@ -82,6 +82,24 @@ UUIDv4 fragmenta los índices por ser aleatorio, y UUIDv7 revela en la URL la fe
 
 Los contadores se guardan en PostgreSQL (tabla `osfin_cache`) con el correo/IP convertido en hash.
 
+## Operaciones atómicas (todo o nada)
+
+PostgreSQL guarda juntos, en una sola transacción, los pasos que no pueden quedar a medias:
+
+| Operación | Qué se protege |
+|---|---|
+| Registro de cuenta | Usuario, libro, consentimientos y prueba Premium se crean juntos. |
+| Vincular WhatsApp | El código se bloquea (`SELECT ... FOR UPDATE`) y se usa una sola vez. |
+| Mensaje de WhatsApp | Movimiento, estado de la conversación, uso del plan y respuesta en cola: todo o nada. Si algo falla, el usuario recibe "intenta de nuevo" y no queda un gasto a medias. |
+| Registrar un movimiento | Movimiento, aprendizaje de la categoría y alertas de presupuesto (las alertas, después de confirmar). |
+| Pago fijo y deuda saldada | Fila bloqueada: un doble clic no registra el pago dos veces. |
+| Aprobar o rechazar transferencia | Pago bloqueado, plan activado y auditoría juntos. |
+| Confirmación de PayPhone | Pago bloqueado mientras se confirma: recargar la página de retorno no activa el plan dos veces. |
+| Renovación automática | Se reserva la suscripción (`FOR UPDATE SKIP LOCKED`) y se deja constancia del intento **antes** de cobrar. Si el proceso muere a mitad del cobro, el pago queda pendiente y bloquea otro cobro durante 3 días hasta revisarlo: nunca se cobra dos veces. |
+| Avisos (correo, WhatsApp) | Se envían solo después de confirmar la transacción (`on_commit`). |
+
+Pruebas en `tests/test_atomic.py`.
+
 ## Registros (logs)
 
 Caddy no guarda completas las URLs que llevan tokens (enlace de recuperar clave y webhook de notificaciones);

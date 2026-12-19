@@ -281,40 +281,96 @@ def confirm_payphone_payment(transaction_id: str, client_transaction_id: str) ->
 # ---------------------------------------------------------------------------
 # Ciclo diario: vencimientos, gracia, recordatorios y renovación automática
 # ---------------------------------------------------------------------------
-def _try_auto_renew(sub: Subscription) -> bool:
-    if not (sub.auto_renew and sub.card_token and payphone_enabled()):
-        return False
-    payment = Payment.objects.create(
-        user=sub.user, plan=sub.plan, amount=sub.plan.price, method=Payment.Method.PAYPHONE_TOKEN,
-        client_transaction_id=f"OSFR{uuid.uuid4().hex[:20].upper()}",
-    )
+# Un cobro automático que quedó PENDIENTE (el proceso murió a mitad del cobro) bloquea nuevos
+# intentos durante esta ventana: mejor revisarlo a mano que arriesgar un doble cobro.
+RENEWAL_REVIEW_WINDOW = timedelta(days=3)
+
+
+def _can_auto_renew(sub: Subscription) -> bool:
+    return bool(sub.plan.is_premium and not sub.cancel_at_period_end and sub.auto_renew and sub.card_token
+                and payphone_enabled())
+
+
+def _charge_renewal(sub: Subscription, payment: Payment) -> bool:
+    """Cobra con el token fuera de cualquier transacción y guarda el resultado de forma atómica."""
     try:
         result = PayPhoneClient().charge_token(
-            card_token=sub.card_token, total=sub.plan.price, client_transaction_id=payment.client_transaction_id,
+            card_token=sub.card_token, total=payment.amount, client_transaction_id=payment.client_transaction_id,
             reference=f"Renovación Osfin {payment.reference_code}", email=sub.user.email,
         )
     except (PayPhoneDisabled, PayPhoneError) as exc:
+        Payment.objects.filter(pk=payment.pk).update(status=Payment.Status.FAILED,
+                                                     provider_payload={"error": str(exc)})
+        return False
+    with db_tx.atomic():
+        payment = Payment.objects.select_for_update().get(pk=payment.pk)
+        payment.provider_payload = {"charge": result.raw}
+        if result.approved:
+            payment.status = Payment.Status.APPROVED
+            payment.paid_at = timezone.now()
+            payment.save()
+            activate(payment)  # pago aprobado y plan extendido: o los dos o ninguno
+            return True
         payment.status = Payment.Status.FAILED
-        payment.provider_payload = {"error": str(exc)}
         payment.save()
         return False
-    payment.provider_payload = {"charge": result.raw}
-    if result.approved:
-        payment.status = Payment.Status.APPROVED
-        payment.paid_at = timezone.now()
-        payment.save()
-        activate(payment)
-        return True
-    payment.status = Payment.Status.FAILED
-    payment.save()
-    return False
+
+
+def _mark_past_due(sub: Subscription, grace) -> None:
+    sub.status = Subscription.Status.PAST_DUE
+    sub.grace_until = sub.current_period_end + grace
+    sub.save(update_fields=["status", "grace_until", "updated_at"])
+    _notify(sub.user, "past_due",
+            f"Tu plan {sub.plan.name} venció. Tienes {settings.BUSINESS['GRACE_DAYS']} días para renovarlo "
+            "sin perder Premium.", template="plan_vencido", params=[sub.plan.name])
+
+
+def _process_expired(sub_id: int, now, grace, stats: dict) -> None:
+    """Renueva o pasa a gracia una suscripción vencida, sin cobrar nunca dos veces.
+
+    1. Toma la suscripción con SELECT ... FOR UPDATE SKIP LOCKED: si otro proceso del cobro diario
+       ya la está atendiendo, esta pasada la salta.
+    2. Deja registrado el intento (Payment PENDIENTE) y lo confirma en la base ANTES de cobrar.
+    3. Cobra fuera de la transacción y guarda el resultado junto con la activación del plan.
+    Si el proceso muere entre 2 y 3, el pago pendiente impide otro cobro y queda para revisión.
+    """
+    with db_tx.atomic():
+        sub = (Subscription.objects.select_for_update(skip_locked=True).select_related("plan", "user")
+               .filter(pk=sub_id, status=Subscription.Status.ACTIVE, current_period_end__lte=now).first())
+        if sub is None:
+            return  # la atiende otro proceso, o ya cambió de estado
+        if not _can_auto_renew(sub):
+            _mark_past_due(sub, grace)
+            stats["past_due"] += 1
+            return
+        stuck = Payment.objects.filter(user=sub.user, method=Payment.Method.PAYPHONE_TOKEN,
+                                       status=Payment.Status.PENDING,
+                                       created_at__gte=now - RENEWAL_REVIEW_WINDOW).first()
+        if stuck:
+            stats["needs_review"] += 1
+            log.error("Renovación de %s no reintentada: el pago %s quedó pendiente; revisarlo en PayPhone",
+                      sub.user_id, stuck.reference_code)
+            return
+        payment = Payment.objects.create(
+            user=sub.user, plan=sub.plan, amount=sub.plan.price, method=Payment.Method.PAYPHONE_TOKEN,
+            client_transaction_id=f"OSFR{uuid.uuid4().hex[:20].upper()}",
+        )
+    if _charge_renewal(sub, payment):
+        stats["renewed"] += 1
+        return
+    with db_tx.atomic():
+        sub = (Subscription.objects.select_for_update().select_related("plan", "user")
+               .filter(pk=sub_id, status=Subscription.Status.ACTIVE, current_period_end__lte=now).first())
+        if sub:
+            _mark_past_due(sub, grace)
+            stats["past_due"] += 1
 
 
 def daily_billing_tick(now=None) -> dict:
     now = now or timezone.now()
     today = timezone.localdate(now)
     grace = timedelta(days=settings.BUSINESS["GRACE_DAYS"])
-    stats = {"trial_ended": 0, "past_due": 0, "expired": 0, "renewed": 0, "reminders": 0}
+    stats = {"trial_ended": 0, "past_due": 0, "expired": 0, "renewed": 0, "reminders": 0, "needs_review": 0}
     free = free_plan()
 
     # Prueba terminada sin pago -> Free (sin borrar datos)
@@ -337,17 +393,10 @@ def daily_billing_tick(now=None) -> dict:
         stats["reminders"] += 1
 
     # Periodo vencido -> renovación automática o gracia
-    for sub in Subscription.objects.filter(status=Subscription.Status.ACTIVE, current_period_end__lte=now):
-        if sub.plan.is_premium and not sub.cancel_at_period_end and _try_auto_renew(sub):
-            stats["renewed"] += 1
-            continue
-        sub.status = Subscription.Status.PAST_DUE
-        sub.grace_until = sub.current_period_end + grace
-        sub.save(update_fields=["status", "grace_until", "updated_at"])
-        stats["past_due"] += 1
-        _notify(sub.user, "past_due",
-                f"Tu plan {sub.plan.name} venció. Tienes {settings.BUSINESS['GRACE_DAYS']} días para renovarlo "
-                "sin perder Premium.", template="plan_vencido", params=[sub.plan.name])
+    expired = list(Subscription.objects.filter(status=Subscription.Status.ACTIVE, current_period_end__lte=now)
+                   .values_list("pk", flat=True))
+    for sub_id in expired:
+        _process_expired(sub_id, now, grace, stats)
 
     # Recordatorios diarios durante la gracia
     for sub in Subscription.objects.filter(status=Subscription.Status.PAST_DUE, grace_until__gt=now).filter(

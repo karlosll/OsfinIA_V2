@@ -75,7 +75,7 @@ Lo que registres aparece en la web al instante.
 ### 4. Pruebas automáticas
 
 ```bash
-pytest       # 140 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
+pytest       # 148 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
 ruff check .
 ```
 

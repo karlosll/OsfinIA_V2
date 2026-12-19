@@ -71,14 +71,18 @@ def process_inbound(message: dict) -> None:
                     incoming.media_bytes, incoming.media_mime = data, mime or incoming.media_mime
                 except WhatsAppError as exc:
                     log.warning("No se pudo descargar media: %s", exc)
-        answer = bot.handle(incoming)
-        if answer:
-            from osfin.accounts.services import user_for_phone
+        # Todo o nada: el movimiento, el estado de la conversación, el conteo de uso, la respuesta
+        # en cola y la marca de procesado se guardan juntos. Si algo falla, no queda un gasto
+        # registrado sin respuesta ni una respuesta de algo que no se guardó.
+        with transaction.atomic():
+            answer = bot.handle(incoming)
+            if answer:
+                from osfin.accounts.services import user_for_phone
 
-            outbound.reply(incoming.phone, answer, user=user_for_phone(incoming.phone))
-        if record:
-            record.processed_at = timezone.now()
-            record.save(update_fields=["processed_at"])
+                outbound.reply(incoming.phone, answer, user=user_for_phone(incoming.phone))
+            if record:
+                record.processed_at = timezone.now()
+                record.save(update_fields=["processed_at"])
     except Exception as exc:  # noqa: BLE001
         log.exception("Error procesando mensaje de WhatsApp")
         if record:
