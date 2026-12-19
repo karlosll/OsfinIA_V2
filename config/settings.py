@@ -23,6 +23,12 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 PANEL_PATH = env("PANEL_PATH", default="panel/").strip("/") + "/"
 SITE_URL = env("SITE_URL", default="http://localhost:8000").rstrip("/")
 APP_NAME = "Osfin"
+# SEO y medición (opcionales; vacíos = desactivados)
+SEO_BRAND = "Osfin IA"
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")  # Search Console (meta tag)
+BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", default="")
+# Google Analytics 4: solo se carga si el visitante acepta las cookies de medición
+ANALYTICS_GA4_ID = env("ANALYTICS_GA4_ID", default="")
 
 INSTALLED_APPS = [
     "django.contrib.auth",

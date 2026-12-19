@@ -131,7 +131,26 @@ Sin claves, el bot funciona igual con el parser propio (texto) y avisa que audio
 - **Sentry** (errores): sentry.io → proyecto Django → `SENTRY_DSN`.
 - **UptimeRobot** (caídas): monitor HTTP a `https://tudominio.com/salud/` cada 5 min.
 
-## 10. Legal (antes de abrir al público)
+## 10. Buscadores (Google y Bing)
+
+La web ya trae lo técnico: título y descripción con "Osfin IA" y "asistente financiero", datos estructurados
+(organización, aplicación, precios y preguntas frecuentes), imagen para compartir, `robots.txt` y `sitemap.xml`.
+Las áreas privadas (`/app/`, panel, pagos) llevan `noindex`. Lo que falta depende de ti:
+
+1. Entra a [Google Search Console](https://search.google.com/search-console), agrega la propiedad
+   `https://tudominio.com` y elige verificación por **etiqueta HTML**. Copia solo el valor de `content="..."`
+   en `GOOGLE_SITE_VERIFICATION` del `.env` y reinicia (`docker compose up -d`). Pulsa **Verificar**.
+2. En Search Console → **Sitemaps**, envía `sitemap.xml`.
+3. Haz lo mismo en [Bing Webmaster Tools](https://www.bing.com/webmasters) con `BING_SITE_VERIFICATION`
+   (o impórtalo desde Search Console). Bing también alimenta a ChatGPT y Copilot.
+4. Comprueba los datos estructurados con la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results).
+5. Opcional: crea un perfil en Google Business y redes (Instagram, TikTok, LinkedIn) con el mismo nombre
+   "Osfin IA" y enlace a la web; ayuda a que Google reconozca la marca.
+
+Medición (opcional): pon tu ID de Google Analytics 4 en `ANALYTICS_GA4_ID`. Solo se carga en páginas públicas y
+solo si el visitante acepta las cookies de medición en el aviso.
+
+## 11. Legal (antes de abrir al público)
 
 - `templates/public/terminos.html` y `templates/public/privacidad.html` son borradores: deben revisarse con un
   abogado (LOPDP Ecuador). Completa razón social, RUC, dirección y correo del responsable de datos.
@@ -148,4 +167,5 @@ Sin claves, el bot funciona igual con el parser propio (texto) y avisa que audio
 - [ ] Pago de prueba con PayPhone aprobado y Premium activo
 - [ ] Transferencia: comprobante subido y aprobado en el panel
 - [ ] Respaldo manual `./scripts/backup.sh` creado y restaurado una vez en otra máquina
-- [ ] Textos legales revisados por el abogado
+- [ ] Search Console verificado y `sitemap.xml` enviado
+- [ ] Textos legales revisados por el abogado (incluida la política de cookies)

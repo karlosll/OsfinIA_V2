@@ -1,9 +1,11 @@
 {% extends "public/base_public.html" %}{% load osfin %}
-{% block title %}Tus finanzas por WhatsApp{% endblock %}
+{% block full_title %}Osfin IA — Asistente financiero personal con IA en WhatsApp{% endblock %}
+{% block description %}Osfin IA, tu asistente financiero en WhatsApp: registra gastos con texto, audio o foto y sabe cuánto puedes gastar hoy. 14 días Premium gratis.{% endblock %}
+{% block head %}<script type="application/ld+json">{{ structured_data|safe }}</script>{% endblock %}
 {% block content %}
 <section class="mx-auto grid max-w-[1180px] items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
   <div>
-    <span class="eyebrow">Finanzas personales con IA</span>
+    <span class="eyebrow">Osfin IA · Asistente financiero en WhatsApp</span>
     <h1 class="text-4xl sm:text-5xl">Escribe <span class="text-brand">“15 gasolina”</span> y Osfin hace el resto.</h1>
     <p class="mt-5 max-w-xl text-lg text-ink-2">Registra gastos e ingresos por WhatsApp en segundos, con texto, notas de voz o fotos de comprobantes. Osfin te dice cuánto puedes gastar hoy y te avisa antes de pasarte del presupuesto.</p>
     <div class="mt-8 flex flex-wrap gap-3">
@@ -23,8 +25,10 @@
   </div>
 </section>
 
-<section class="mx-auto max-w-[1180px] px-6 py-12">
-  <div class="grid gap-5 md:grid-cols-3">
+<section class="mx-auto max-w-[1180px] px-6 py-12" aria-labelledby="funciones">
+  <h2 id="funciones" class="text-center text-3xl">Tu bot de finanzas personales, sin apps nuevas</h2>
+  <p class="mx-auto mt-3 max-w-2xl text-center text-ink-2">Osfin IA vive en el WhatsApp que ya usas. Le hablas como a una persona y lleva tus cuentas por ti.</p>
+  <div class="mt-10 grid gap-5 md:grid-cols-3">
     <article class="card"><h3 class="text-lg">Registra como hablas</h3><p class="mt-2 text-ink-2">Texto, nota de voz o foto del comprobante. Osfin entiende “ayer 12 almuerzo” o “cobré 1200”.</p></article>
     <article class="card"><h3 class="text-lg">Sabe cuánto puedes gastar hoy</h3><p class="mt-2 text-ink-2">Con tu sueldo, tus pagos fijos y tu meta de ahorro calcula un monto diario realista.</p></article>
     <article class="card"><h3 class="text-lg">Captura automática</h3><p class="mt-2 text-ink-2">Reenvía las alertas de tu banco o las notificaciones del celular y tus movimientos llegan solos.</p></article>
@@ -32,6 +36,15 @@
     <article class="card"><h3 class="text-lg">Pagos fijos y deudas</h3><p class="mt-2 text-ink-2">Recordatorios de arriendo, servicios y de quién te debe dinero.</p></article>
     <article class="card"><h3 class="text-lg">Tus datos protegidos</h3><p class="mt-2 text-ink-2">Cifrado, sin claves bancarias, audios que se borran al transcribir y control total para descargar o borrar tus datos.</p></article>
   </div>
+</section>
+
+<section class="mx-auto max-w-[1180px] px-6 py-12" aria-labelledby="como-funciona">
+  <h2 id="como-funciona" class="text-center text-3xl">Cómo funciona</h2>
+  <ol class="mt-10 grid gap-5 md:grid-cols-3">
+    <li class="card"><span class="text-brand font-extrabold">1.</span> <h3 class="inline text-lg">Crea tu cuenta gratis</h3><p class="mt-2 text-ink-2">Con tu correo, sin tarjeta. Tienes 14 días de Premium para probar todo.</p></li>
+    <li class="card"><span class="text-brand font-extrabold">2.</span> <h3 class="inline text-lg">Vincula tu WhatsApp</h3><p class="mt-2 text-ink-2">Envías un código al asistente y listo: ya puedes escribirle tus gastos.</p></li>
+    <li class="card"><span class="text-brand font-extrabold">3.</span> <h3 class="inline text-lg">Habla con tu asistente</h3><p class="mt-2 text-ink-2">Pregúntale cuánto puedes gastar hoy, pídele un resumen o revisa tus gráficos en la web.</p></li>
+  </ol>
 </section>
 
 <section id="planes" class="mx-auto max-w-[1180px] px-6 py-12">
@@ -48,5 +61,18 @@
     {% endfor %}
   </div>
   <p class="mt-6 text-center text-xs text-ink-3">Precios en USD con IVA incluido.</p>
+</section>
+
+<section id="preguntas" class="mx-auto max-w-3xl px-6 py-12" aria-labelledby="faq">
+  <h2 id="faq" class="text-center text-3xl">Preguntas frecuentes</h2>
+  <div class="mt-8 space-y-3">
+    {% for q, a in faq %}
+    <details class="card group"{% if forloop.first %} open{% endif %}>
+      <summary class="cursor-pointer list-none font-semibold"><h3 class="inline text-base">{{ q }}</h3></summary>
+      <p class="mt-3 text-ink-2">{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+  <div class="mt-10 text-center"><a href="{% url 'web:register' %}" class="btn-primary">Probar Osfin IA gratis</a></div>
 </section>
 {% endblock %}

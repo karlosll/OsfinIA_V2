@@ -58,15 +58,93 @@ def customer_required(view):
     return wrapper
 
 
+def _landing_faq(plans):
+    monthly = next((p for p in plans if p.code == "premium_monthly"), None)
+    price = f"desde {fmt(monthly.price)} al mes" if monthly else "con planes mensuales y anuales"
+    return [
+        ("¿Qué es Osfin IA?",
+         "Osfin IA es un asistente financiero personal que funciona en WhatsApp. Le escribes tus gastos e ingresos "
+         "como hablas y él los ordena, te dice cuánto puedes gastar hoy y te avisa antes de pasarte del presupuesto."),
+        ("¿Cómo registro un gasto en el bot de WhatsApp?",
+         "Escribe algo como “15 gasolina” o “gasté 20 en el almuerzo con tarjeta”, envía una nota de voz o una foto "
+         "del comprobante. Osfin IA detecta el monto, la categoría y el comercio, y te confirma en segundos."),
+        ("¿Tengo que dar las claves de mi banca en línea?",
+         "No. Osfin IA nunca pide usuario ni contraseña de tu banco. Si quieres, puedes reenviar las alertas de "
+         "tu banco o las notificaciones del celular para que tus movimientos lleguen solos."),
+        ("¿Cuánto cuesta Osfin IA?",
+         f"Hay un plan gratuito y un plan Premium {price}, con IVA incluido. "
+         "Todas las cuentas empiezan con 14 días de Premium gratis, sin tarjeta."),
+        ("¿Mis datos financieros están seguros?",
+         "Sí. La conexión es cifrada, los comprobantes se guardan cifrados, cada usuario solo puede ver sus propios "
+         "datos y puedes descargarlos o borrar tu cuenta cuando quieras."),
+        ("¿Funciona en Ecuador?",
+         "Sí. Osfin IA está pensado para Ecuador: montos en dólares, precios con IVA y pagos con PayPhone o transferencia."),
+    ]
+
+
+def _landing_structured_data(plans, faq):
+    from django.templatetags.static import static
+
+    site = settings.SITE_URL
+    brand = settings.SEO_BRAND
+    offers = [{
+        "@type": "Offer", "name": p.name, "price": str(p.price), "priceCurrency": "USD",
+        "url": site + reverse("web:register"),
+    } for p in plans]
+    graph = [
+        {"@type": "Organization", "@id": site + "/#org", "name": brand, "alternateName": ["Osfin", "OsfinIA"],
+         "url": site + "/", "logo": site + static("img/icon-512.png")},
+        {"@type": "WebSite", "@id": site + "/#web", "url": site + "/", "name": brand, "inLanguage": "es",
+         "publisher": {"@id": site + "/#org"}},
+        {"@type": "SoftwareApplication", "name": brand, "applicationCategory": "FinanceApplication",
+         "operatingSystem": "WhatsApp, Web, Android, iOS", "inLanguage": "es", "url": site + "/",
+         "description": "Asistente financiero personal con inteligencia artificial en WhatsApp: registra gastos "
+                        "por texto, audio o foto, presupuestos con alertas y cuánto puedes gastar hoy.",
+         "image": site + static("img/og-osfin.png"), "offers": offers, "publisher": {"@id": site + "/#org"}},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]
+    data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+    return data.replace("</", "<\\/")  # nunca cerrar la etiqueta <script> desde los datos
+
+
 def landing(request):
     if request.user.is_authenticated and getattr(request.user, "is_customer", False):
         return redirect("web:dashboard")
-    plans = Plan.objects.filter(is_active=True)
-    return render(request, "public/landing.html", {"plans": plans})
+    plans = list(Plan.objects.filter(is_active=True))
+    faq = _landing_faq(plans)
+    return render(request, "public/landing.html", {
+        "plans": plans, "faq": faq, "structured_data": _landing_structured_data(plans, faq)})
+
+
+def robots_txt(request):
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /app/",
+        "Disallow: /pagos/",
+        "Disallow: /webhooks/",
+        "Disallow: /clave/",
+        "Disallow: /salir/",
+        # El panel interno no se lista aquí (revelaría su ruta): lleva noindex en cabecera y HTML.
+        f"Sitemap: {settings.SITE_URL}{reverse('web:sitemap')}",
+    ]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
+
+
+def sitemap_xml(request):
+    pages = [(reverse("web:landing"), "weekly", "1.0"), (reverse("web:register"), "monthly", "0.8")]
+    pages += [(reverse("web:legal", args=[p]), "yearly", "0.3") for p in ("terminos", "privacidad", "cookies")]
+    items = "".join(
+        f"<url><loc>{settings.SITE_URL}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for path, freq, prio in pages)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
+    return HttpResponse(xml, content_type="application/xml; charset=utf-8")
 
 
 def legal(request, page):
-    templates = {"terminos": "public/terminos.html", "privacidad": "public/privacidad.html"}
+    templates = {"terminos": "public/terminos.html", "privacidad": "public/privacidad.html",
+                 "cookies": "public/cookies.html"}
     if page not in templates:
         raise Http404
     return render(request, templates[page])

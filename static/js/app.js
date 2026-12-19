@@ -67,6 +67,70 @@
     arm();
   }
 
+  // Cookies: aviso con aceptar / rechazar / configurar. La elección se guarda 6 meses en
+  // "osfin_cookies" ("all" o "necessary"). Lo opcional (medición) solo se carga con "all".
+  var COOKIE = "osfin_cookies";
+  var banner = document.getElementById("cookie-banner");
+  var readChoice = function () {
+    var m = document.cookie.match(new RegExp("(?:^|; )" + COOKIE + "=([^;]+)"));
+    return m ? m[1] : "";
+  };
+  var loadAnalytics = function () {
+    var id = document.body.getAttribute("data-ga4");
+    if (!id || window.__osfinGa) return;
+    window.__osfinGa = true;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id, { anonymize_ip: true });
+  };
+  var removeAnalyticsCookies = function () {
+    var host = location.hostname.replace(/^www\./, "");
+    document.cookie.split("; ").forEach(function (c) {
+      var name = c.split("=")[0];
+      if (name === "_ga" || name.indexOf("_ga_") === 0 || name === "_gid") {
+        ["", "; domain=" + host, "; domain=." + host].forEach(function (d) {
+          document.cookie = name + "=; Max-Age=0; path=/" + d;
+        });
+      }
+    });
+  };
+  var saveChoice = function (value) {
+    var secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = COOKIE + "=" + value + "; Max-Age=" + 60 * 60 * 24 * 180 + "; path=/; SameSite=Lax" + secure;
+    if (banner) banner.classList.add("hidden");
+    if (value === "all") { loadAnalytics(); } else if (window.__osfinGa) { removeAnalyticsCookies(); location.reload(); }
+    else { removeAnalyticsCookies(); }
+  };
+  var openBanner = function (withOptions) {
+    if (!banner) return;
+    banner.classList.remove("hidden");
+    var check = document.getElementById("cookie-analytics");
+    if (check) check.checked = readChoice() === "all";
+    if (withOptions) {
+      document.getElementById("cookie-options").classList.remove("hidden");
+      banner.querySelector("[data-cookie-save]").classList.remove("hidden");
+      banner.querySelector("[data-cookie-configure]").classList.add("hidden");
+    }
+  };
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    var choice = t.closest("[data-cookie-choice]");
+    if (choice) return saveChoice(choice.getAttribute("data-cookie-choice"));
+    if (t.closest("[data-cookie-configure]")) return openBanner(true);
+    if (t.closest("[data-cookie-save]")) {
+      return saveChoice(document.getElementById("cookie-analytics").checked ? "all" : "necessary");
+    }
+    if (t.closest("[data-cookie-settings]")) return openBanner(true);
+  });
+  var current = readChoice();
+  if (current === "all") loadAnalytics();
+  else if (!current) openBanner(false);
+
   // PWA
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {

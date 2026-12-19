@@ -1,0 +1,27 @@
+{# Aviso de cookies. Oculto por defecto: app.js lo muestra si el visitante aún no eligió. #}
+<div id="cookie-banner" class="fixed inset-x-0 bottom-0 z-50 hidden p-4" role="dialog" aria-modal="false" aria-labelledby="cookie-title">
+  <div class="mx-auto max-w-[760px] rounded-lg border border-line-strong bg-surface p-5 shadow-card">
+    <h2 id="cookie-title" class="text-base font-bold">Usamos cookies</h2>
+    <p class="mt-2 text-sm text-ink-2">
+      Usamos cookies necesarias para que puedas iniciar sesión y la página sea segura. Con tu permiso, también
+      usaríamos cookies de medición para saber qué partes de la web se usan y mejorarlas. No usamos cookies de
+      publicidad. Más detalles en la <a href="{% url 'web:legal' 'cookies' %}" class="text-brand underline">política de cookies</a>.
+    </p>
+    <div id="cookie-options" class="mt-4 hidden space-y-3 text-sm">
+      <label class="flex items-start gap-3">
+        <input type="checkbox" checked disabled class="mt-1">
+        <span><b>Necesarias</b> (siempre activas): sesión, seguridad (CSRF) y tu elección de cookies.</span>
+      </label>
+      <label class="flex items-start gap-3">
+        <input type="checkbox" id="cookie-analytics" class="mt-1">
+        <span><b>Medición</b>: estadísticas anónimas de uso de la web{% if not ANALYTICS_GA4_ID %} (hoy no tenemos ninguna activa){% endif %}.</span>
+      </label>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" data-cookie-choice="all" class="btn-primary btn-sm">Aceptar todas</button>
+      <button type="button" data-cookie-choice="necessary" class="btn-ghost btn-sm">Rechazar las opcionales</button>
+      <button type="button" data-cookie-configure class="btn-ghost btn-sm">Configurar</button>
+      <button type="button" data-cookie-save class="btn-ghost btn-sm hidden">Guardar mi elección</button>
+    </div>
+  </div>
+</div>

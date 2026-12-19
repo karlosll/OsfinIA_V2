@@ -37,15 +37,37 @@ class SecurityHeadersMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    # Google Analytics 4: solo en páginas públicas, solo si está configurado (y el JS lo carga
+    # solo si el visitante aceptó las cookies de medición).
+    GA_CSP = (
+        "default-src 'self'; "
+        "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; "
+        "style-src 'self' 'unsafe-inline'; "
+        "font-src 'self'; "
+        "script-src 'self' https://www.googletagmanager.com; "
+        "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com "
+        "https://*.googletagmanager.com; "
+        "frame-src https://pay.payphonetodoesposible.com; "
+        "form-action 'self' https://pay.payphonetodoesposible.com; "
+        "frame-ancestors 'none'; base-uri 'self'"
+    )
+
     def __call__(self, request):
+        from django.conf import settings
+
         response = self.get_response(request)
-        response.headers.setdefault("Content-Security-Policy", self.CSP)
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         user = getattr(request, "user", None)
-        if user is not None and user.is_authenticated:
+        logged_in = user is not None and user.is_authenticated
+        csp = self.GA_CSP if settings.ANALYTICS_GA4_ID and not logged_in else self.CSP
+        response.headers.setdefault("Content-Security-Policy", csp)
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if logged_in:
             # Páginas con datos personales: que el navegador no las guarde en disco ni las
             # muestre con el botón "atrás" después de cerrar sesión en un equipo compartido.
             response.headers["Cache-Control"] = "no-store, private"
+        if logged_in or request.path.startswith(("/app/", "/" + settings.PANEL_PATH, "/pagos/", "/webhooks/")):
+            # Que ningún buscador indexe áreas privadas (el panel no se lista en robots.txt)
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
 

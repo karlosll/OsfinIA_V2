@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block robots %}index, follow, max-image-preview:large{% endblock %}
+{% block seo %}{% include "_seo_public.html" with og_title="Osfin IA — Asistente financiero personal por WhatsApp" og_description="Registra tus gastos por WhatsApp con texto, audio o foto. Osfin IA te dice cuánto puedes gastar hoy y te avisa antes de pasarte del presupuesto." %}{% endblock %}
 {% block body %}
 <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
   <div class="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-4">
@@ -17,6 +19,8 @@
     <span class="mr-auto">© {% now "Y" %} Osfin · Ecuador</span>
     <a href="{% url 'web:legal' 'terminos' %}" class="hover:text-ink">Términos</a>
     <a href="{% url 'web:legal' 'privacidad' %}" class="hover:text-ink">Privacidad</a>
+    <a href="{% url 'web:legal' 'cookies' %}" class="hover:text-ink">Cookies</a>
+    <button type="button" data-cookie-settings class="hover:text-ink">Configurar cookies</button>
   </div>
 </footer>
 {% endblock %}

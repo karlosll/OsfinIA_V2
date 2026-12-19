@@ -1,0 +1,58 @@
+{% extends "public/legal_base.html" %}
+{% block title %}Política de cookies{% endblock %}
+{% block description %}Qué cookies usa Osfin IA, para qué sirve cada una y cómo aceptarlas, rechazarlas o cambiar tu elección.{% endblock %}
+{% block legal %}
+<h1 class="mt-8 text-3xl">Política de cookies</h1>
+<p>Las cookies son pequeños archivos que el navegador guarda para que una web funcione o recuerde tus preferencias.
+Esta página explica cuáles usamos y cómo decidir sobre ellas.</p>
+
+<h2>1. Cookies necesarias (siempre activas)</h2>
+<p>Sin ellas no podrías iniciar sesión ni usar la web de forma segura, por eso no se pueden desactivar.
+No sirven para seguirte ni para publicidad.</p>
+<div class="mt-4 overflow-x-auto">
+  <table class="w-full text-left text-sm text-ink-2">
+    <thead class="text-ink"><tr><th class="py-2 pr-4">Nombre</th><th class="py-2 pr-4">Para qué sirve</th><th class="py-2">Duración</th></tr></thead>
+    <tbody class="divide-y divide-line">
+      <tr><td class="py-2 pr-4"><code>sessionid</code></td><td class="py-2 pr-4">Mantener tu sesión iniciada. Solo contiene un código aleatorio.</td><td class="py-2">Hasta cerrar el navegador; máximo 12 horas</td></tr>
+      <tr><td class="py-2 pr-4"><code>csrftoken</code></td><td class="py-2 pr-4">Proteger los formularios contra envíos falsificados desde otros sitios.</td><td class="py-2">1 año</td></tr>
+      <tr><td class="py-2 pr-4"><code>osfin_cookies</code></td><td class="py-2 pr-4">Recordar tu elección sobre las cookies opcionales.</td><td class="py-2">6 meses</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>2. Cookies de medición (opcionales)</h2>
+{% if ANALYTICS_GA4_ID %}
+<p>Si las aceptas, usamos Google Analytics 4 para contar visitas y saber qué secciones se usan. Google recibe datos
+técnicos de tu navegador. Solo se usan en las páginas públicas, nunca dentro de tu cuenta. Si las rechazas, el
+código de Google Analytics no se carga.</p>
+<div class="mt-4 overflow-x-auto">
+  <table class="w-full text-left text-sm text-ink-2">
+    <thead class="text-ink"><tr><th class="py-2 pr-4">Nombre</th><th class="py-2 pr-4">Para qué sirve</th><th class="py-2">Duración</th></tr></thead>
+    <tbody class="divide-y divide-line">
+      <tr><td class="py-2 pr-4"><code>_ga</code>, <code>_ga_*</code></td><td class="py-2 pr-4">Distinguir visitantes y sesiones en las estadísticas (Google Analytics).</td><td class="py-2">Hasta 2 años</td></tr>
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Hoy no usamos ninguna cookie de medición. Si en el futuro las activamos, se cargarán solo si nos das permiso
+y esta página dirá cuáles son.</p>
+{% endif %}
+
+<h2>3. Lo que no usamos</h2>
+<ul>
+  <li>Cookies de publicidad ni de redes sociales.</li>
+  <li>Cookies para seguirte en otras páginas.</li>
+  <li>Las páginas con tus finanzas tampoco se guardan en la caché del navegador.</li>
+</ul>
+
+<h2>4. Cómo aceptar, rechazar o cambiar tu elección</h2>
+<p>La primera vez que entras te mostramos un aviso con tres opciones: aceptar todas, rechazar las opcionales o
+configurar cuáles quieres. Rechazar no te impide usar Osfin IA.</p>
+<p>Puedes cambiar de opinión cuando quieras:
+  <button type="button" data-cookie-settings class="btn-ghost btn-sm ml-1 align-middle">Configurar cookies</button></p>
+<p>También puedes borrar las cookies desde la configuración de tu navegador; si borras las necesarias, tendrás que
+iniciar sesión de nuevo.</p>
+
+<h2>5. Más información</h2>
+<p>El tratamiento de tus datos personales se explica en la <a href="{% url 'web:legal' 'privacidad' %}" class="text-brand underline">política de privacidad</a>.</p>
+{% endblock %}

@@ -1,4 +1,7 @@
 {% extends "public/auth_base.html" %}
+{% block robots %}index, follow{% endblock %}
+{% block description %}Crea tu cuenta gratis en Osfin IA, el asistente financiero por WhatsApp. 14 días de Premium sin tarjeta.{% endblock %}
+{% block seo %}{% include "_seo_public.html" with og_title="Crea tu cuenta gratis en Osfin IA" og_description="Tu asistente financiero personal en WhatsApp. 14 días de Premium sin tarjeta." %}{% endblock %}
 {% block title %}Crear cuenta{% endblock %}
 {% block card %}
 <h1 class="text-2xl">Crea tu cuenta</h1>
