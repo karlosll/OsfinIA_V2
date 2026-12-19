@@ -222,9 +222,11 @@ def test_polling_does_not_keep_session_alive(client, user):
     assert int(__import__("time").time()) - client.session[M.LAST] >= 20 * 60
 
 
-def test_staff_idle_limit_is_shorter(client, verified_staff):
+def test_staff_idle_limit_is_one_hour(client, verified_staff):
     assert client.get(reverse("panel:dashboard")).status_code == 200
-    _age_session(client, idle=16 * 60)
+    _age_session(client, idle=59 * 60)
+    assert client.get(reverse("panel:dashboard")).status_code == 200
+    _age_session(client, idle=61 * 60)
     r = client.get(reverse("panel:dashboard"))
     assert r.status_code == 302 and r.url == reverse("panel:login")
 

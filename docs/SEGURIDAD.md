@@ -54,7 +54,7 @@ aprobado por otra persona con permiso para hacerlo, y cada vista queda en la aud
   datos de la sesión viven en PostgreSQL. Cerrar sesión, bloquear a un usuario o cambiar su clave la invalida
   al instante (un JWT seguiría siendo válido hasta que caduque). La cookie es `HttpOnly` (JavaScript no la puede
   leer), `Secure` (solo HTTPS) y `SameSite=Lax`, y todo formulario lleva token CSRF.
-- **Cierre por inactividad:** 30 minutos para clientes y 15 para el equipo (`SESSION_IDLE_MINUTES`,
+- **Cierre por inactividad:** 30 minutos para clientes y 1 hora para el equipo (`SESSION_IDLE_MINUTES`,
   `STAFF_SESSION_IDLE_MINUTES`). Si la página queda abierta sin uso, se recarga sola y muestra el login, así los
   datos no quedan en una pantalla abandonada. Las consultas automáticas no cuentan como actividad.
 - **Máximo absoluto:** 12 horas aunque haya actividad (`SESSION_MAX_HOURS`), y la sesión termina al cerrar el navegador.
