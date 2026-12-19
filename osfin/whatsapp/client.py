@@ -4,12 +4,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
 
 import httpx
 from django.conf import settings
 
 log = logging.getLogger(__name__)
-GRAPH = "https://graph.facebook.com"
+GRAPH = os.environ.get("WHATSAPP_GRAPH_BASE", "https://graph.facebook.com").rstrip("/")  # configurable para pruebas
 
 
 class WhatsAppError(Exception):

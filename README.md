@@ -74,7 +74,7 @@ Lo que registres aparece en la web al instante.
 ### 4. Pruebas automáticas
 
 ```bash
-pytest       # 110 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
+pytest       # 112 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
 ruff check .
 ```
 
@@ -83,6 +83,27 @@ datos de otro usando la seguridad real de la base de datos. GitHub las ejecuta e
 
 Para ver la exactitud del dinero con tus propios ojos (float vs NUMERIC vs centavos, con un millón de montos):
 `python scripts/prueba_dinero.py`
+
+`tests/test_query_counts.py` vigila el problema N+1: cada pantalla y cada mensaje del bot deben hacer el mismo
+número de consultas con 3 registros que con 30. Si un cambio agrega una consulta por fila, la prueba falla.
+
+### Rendimiento medido
+
+Medido con 500 usuarios y 150 000 movimientos, con la web y PostgreSQL limitados a 2 CPUs (como un Droplet de 2 vCPU).
+"Usuarios" aquí son clientes que hacen clic sin pausa; personas reales que leen entre clics son muchas más.
+
+| Usuarios a la vez | Web: tiempo típico (p50) | Web: 95 % por debajo de | Bot sin la red de Meta (p50) |
+|---|---|---|---|
+| 1  | 11–22 ms   | —          | 24 ms  |
+| 10 | 29–67 ms   | ~170 ms    | 169 ms |
+| 25 | 83–254 ms  | ~330 ms    | 321 ms |
+| 50 | 244–311 ms | ~820 ms    | 747 ms |
+
+Sin errores en ningún nivel. El límite es la CPU (~140 páginas por segundo), no consultas lentas.
+
+Ráfagas de WhatsApp por la cola real, con Meta simulado tardando 300 ms por envío (`Q_WORKERS=6`):
+50 mensajes a la vez → todos respondidos en 3.9 s; 100 a la vez → 6.8 s (con 2 trabajadores eran 8.9 s y 17.8 s).
+En producción se suma la latencia real de Meta y, si se usa, la de la IA (0.5–2 s por mensaje).
 
 ### 5. Probar con el servidor completo (opcional)
 

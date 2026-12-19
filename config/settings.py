@@ -172,7 +172,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Osfin <no-responder@loca
 Q_CLUSTER = {
     "name": "osfin",
     "orm": "default",
-    "workers": env.int("Q_WORKERS", default=2),
+    "workers": env.int("Q_WORKERS", default=6),  # casi todo es espera de red (Meta, IA)
     "timeout": 120,
     "retry": 180,
     "max_attempts": 3,

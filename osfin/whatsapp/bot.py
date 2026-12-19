@@ -21,7 +21,7 @@ from osfin.billing.models import Plan
 from osfin.core.money import fmt
 from osfin.ingestion import pipeline
 from osfin.ingestion.categorize import learn_rule
-from osfin.ingestion.parser import Intent
+from osfin.ingestion.parser import Intent, parse
 from osfin.ledger import services as ledger_services
 from osfin.ledger.models import Transaction
 from osfin.ops import usage
@@ -176,7 +176,8 @@ def _after_record(user, ledger, out: pipeline.Outcome) -> str:
 
 def _handle_text(user, ledger, msg: IncomingMessage) -> str:
     state = _state(user)
-    analysis = pipeline.analyze_text(ledger, user, msg.text, allow_ai=False)
+    # Solo la intención: sin categorizar ni IA (el registro hace el análisis completo una vez)
+    analysis = parse(msg.text, today=timezone.localdate())
 
     # Respuesta a una confirmación pendiente
     if state.awaiting == ConversationState.Awaiting.CONFIRM and state.transaction_id:

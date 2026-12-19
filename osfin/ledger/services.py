@@ -251,9 +251,13 @@ def budget_statuses(ledger: Ledger, today: date | None = None) -> list[BudgetSta
     expenses = confirmed(ledger).filter(
         kind=Transaction.Kind.EXPENSE, occurred_at__gte=_aware(start), occurred_at__lt=_aware(end)
     )
+    # Una sola consulta agrupada por categoría (evita una suma por presupuesto: N+1)
+    by_category = {row["category_id"]: row["total"] or ZERO
+                   for row in expenses.values("category_id").annotate(total=Sum("amount")).order_by()}
+    total_spent = to_money(sum(by_category.values(), ZERO))
     out = []
     for b in Budget.objects.filter(ledger=ledger, active=True).select_related("category"):
-        spent = _sum(expenses.filter(category=b.category) if b.category else expenses)
+        spent = to_money(by_category.get(b.category_id, ZERO)) if b.category_id else total_spent
         pct = int((spent / b.amount * 100).to_integral_value(rounding=ROUND_DOWN)) if b.amount else 0
         out.append(BudgetStatus(budget=b, spent=spent, pct=pct))
     return sorted(out, key=lambda s: (s.budget.category is not None, -s.pct))

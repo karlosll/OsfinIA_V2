@@ -344,7 +344,7 @@ def recurring(request, pk=None):
     start, end = services.current_cycle(request.ledger)
     pending = services.pending_fixed_payments(request.ledger, start, end, timezone.localdate())
     return render(request, "app/recurring.html", {
-        "form": result, "items": RecurringPayment.objects.filter(ledger=request.ledger),
+        "form": result, "items": RecurringPayment.objects.filter(ledger=request.ledger).select_related("category"),
         "pending": pending, "premium": billing.is_premium(request.user),
     })
 
