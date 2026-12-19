@@ -15,7 +15,7 @@
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="min-h-screen">
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="min-h-screen"{% if SESSION_IDLE_SECONDS %} data-idle-seconds="{{ SESSION_IDLE_SECONDS }}"{% endif %}>
   {% block body %}{% endblock %}
 </body>
 </html>

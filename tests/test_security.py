@@ -167,3 +167,81 @@ def test_rls_also_hides_personal_tables(user, other_user):
         assert not SupportRequest.objects.exists()
         assert set(Consent.objects.values_list("user_id", flat=True)) == {user.pk}
         assert list(Ledger.objects.values_list("owner_id", flat=True)) == [user.pk]
+
+
+# ---------------------------------------------------------------------------
+# Cierre de sesión por inactividad y por antigüedad
+# ---------------------------------------------------------------------------
+def _age_session(client, *, idle=None, started=None):
+    import time
+
+    from osfin.core.middleware import SessionTimeoutMiddleware as M
+
+    s = client.session
+    now = int(time.time())
+    if idle is not None:
+        s[M.LAST] = now - idle
+    if started is not None:
+        s[M.STARTED] = now - started
+    s.save()
+
+
+def test_session_closes_after_30_minutes_idle(client, user):
+    client.force_login(user)
+    assert client.get(reverse("web:dashboard")).status_code == 200
+    _age_session(client, idle=29 * 60)
+    assert client.get(reverse("web:dashboard")).status_code == 200  # aún activa, y renueva el contador
+    _age_session(client, idle=31 * 60)
+    r = client.get(reverse("web:dashboard"))
+    assert r.status_code == 302 and r.url.startswith(reverse("web:login"))
+    assert client.get(reverse("web:dashboard")).status_code == 302  # la sesión ya no existe
+
+
+def test_session_has_absolute_limit_even_if_active(client, user):
+    client.force_login(user)
+    client.get(reverse("web:dashboard"))
+    _age_session(client, idle=10, started=13 * 3600)
+    assert client.get(reverse("web:dashboard")).status_code == 302
+
+
+def test_expired_htmx_request_redirects_whole_page(client, user):
+    client.force_login(user)
+    client.get(reverse("web:dashboard"))
+    _age_session(client, idle=31 * 60)
+    r = client.get(reverse("web:movements"), headers={"HX-Request": "true"})
+    assert r.headers["HX-Redirect"].startswith(reverse("web:login"))
+
+
+def test_polling_does_not_keep_session_alive(client, user):
+    client.force_login(user)
+    client.get(reverse("web:dashboard"))
+    _age_session(client, idle=20 * 60)
+    client.get(reverse("web:whatsapp") + "?poll=1")
+    _age_session(client)  # no tocar
+    from osfin.core.middleware import SessionTimeoutMiddleware as M
+    assert int(__import__("time").time()) - client.session[M.LAST] >= 20 * 60
+
+
+def test_staff_idle_limit_is_shorter(client, verified_staff):
+    assert client.get(reverse("panel:dashboard")).status_code == 200
+    _age_session(client, idle=16 * 60)
+    r = client.get(reverse("panel:dashboard"))
+    assert r.status_code == 302 and r.url == reverse("panel:login")
+
+
+def test_login_is_not_sql_injectable(user):
+    c = Client()
+    for payload in ("' OR '1'='1", "ana@example.com' --", "\" OR 1=1 --", "'; DROP TABLE accounts_user; --"):
+        r = c.post(reverse("web:login"), {"username": payload, "password": payload})
+        assert r.status_code in (200, 429)
+        assert "_auth_user_id" not in c.session
+    from osfin.accounts.models import User
+    assert User.objects.filter(pk=user.pk).exists()
+
+
+def test_session_cookie_holds_no_user_data(client, user):
+    r = Client().post(reverse("web:login"), {"username": user.email, "password": "Clave-segura-123"})
+    cookie = r.cookies["sessionid"]
+    assert cookie["httponly"] and cookie["samesite"] == "Lax"
+    assert user.email not in cookie.value and str(user.pk) not in cookie.value
+    assert re.fullmatch(r"[a-z0-9]{32}", cookie.value)

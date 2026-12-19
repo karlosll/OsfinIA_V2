@@ -48,6 +48,29 @@ aprobado por otra persona con permiso para hacerlo, y cada vista queda en la aud
 | Respaldos | `pg_dump` cifrado con AES-256 (`BACKUP_PASSPHRASE`) antes de salir del servidor. |
 | Movimientos (montos, descripciones) | En claro dentro de PostgreSQL para poder sumar y filtrar; protegidos por RLS, por el rol sin privilegios y porque la base no se expone a internet. |
 
+## Sesiones
+
+- **Sesiones en el servidor, no JWT.** La cookie solo lleva un identificador aleatorio de 32 caracteres; los
+  datos de la sesión viven en PostgreSQL. Cerrar sesión, bloquear a un usuario o cambiar su clave la invalida
+  al instante (un JWT seguiría siendo válido hasta que caduque). La cookie es `HttpOnly` (JavaScript no la puede
+  leer), `Secure` (solo HTTPS) y `SameSite=Lax`, y todo formulario lleva token CSRF.
+- **Cierre por inactividad:** 30 minutos para clientes y 15 para el equipo (`SESSION_IDLE_MINUTES`,
+  `STAFF_SESSION_IDLE_MINUTES`). Si la página queda abierta sin uso, se recarga sola y muestra el login, así los
+  datos no quedan en una pantalla abandonada. Las consultas automáticas no cuentan como actividad.
+- **Máximo absoluto:** 12 horas aunque haya actividad (`SESSION_MAX_HOURS`), y la sesión termina al cerrar el navegador.
+
+## Inyección SQL
+
+Todas las consultas pasan por el ORM de Django, que envía los valores como parámetros separados del SQL.
+No hay SQL armado con texto del usuario; el único SQL manual (activar RLS) recibe el id como parámetro.
+`tests/test_security.py` intenta entrar con cargas típicas (`' OR '1'='1`, `'; DROP TABLE ...`).
+
+## IDs de la base de datos
+
+Enteros autoincrementales de 64 bits (`BigAutoField`) como clave interna: los índices más compactos y rápidos
+para PostgreSQL. Hacia afuera nunca se muestran: las URLs usan IDs opacos (ver arriba). Por eso no hace falta UUID:
+UUIDv4 fragmenta los índices por ser aleatorio, y UUIDv7 revela en la URL la fecha de creación de cada registro.
+
 ## Ataques de fuerza bruta
 
 | Acción | Límite |
