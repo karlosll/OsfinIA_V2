@@ -19,6 +19,8 @@ SECRET_KEY = env("SECRET_KEY", default="dev-inseguro-cambiar")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+# Ruta del panel interno. En producción usa una difícil de adivinar (ej. "equipo-7k2m/").
+PANEL_PATH = env("PANEL_PATH", default="panel/").strip("/") + "/"
 SITE_URL = env("SITE_URL", default="http://localhost:8000").rstrip("/")
 APP_NAME = "Osfin"
 
@@ -88,6 +90,10 @@ DATABASES = {
 }
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+# Caché en PostgreSQL: compartida por todos los procesos (límite de intentos de login).
+# La tabla la crea la migración core/0002_cache_table.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "osfin_cache"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------------------------------------------

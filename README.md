@@ -17,7 +17,8 @@ notificaciones del banco, planes Free/Premium con PayPhone y transferencia, y un
   comprobante (48 h de Premium provisional), gracia de 5 días, recordatorios.
 - **Panel interno:** métricas (MRR, costo por usuario), usuarios, revisión de pagos con comprobantes cifrados,
   soporte, planes, equipo con roles, accesos temporales auditados a finanzas, bitácora de auditoría.
-- **Seguridad:** PostgreSQL con Row Level Security, archivos cifrados, 2FA del equipo, CSP, firmas HMAC en webhooks.
+- **Seguridad:** PostgreSQL con Row Level Security, archivos cifrados, 2FA del equipo, CSP, firmas HMAC en webhooks,
+  IDs opacos en las URLs y límite de intentos de login. Detalle en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ## Cómo probarlo en tu computadora
 
@@ -74,7 +75,7 @@ Lo que registres aparece en la web al instante.
 ### 4. Pruebas automáticas
 
 ```bash
-pytest       # 112 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
+pytest       # 127 pruebas: parser, cálculos y exactitud del dinero, aislamiento entre usuarios (RLS), webhooks, bot, pagos, pantallas
 ruff check .
 ```
 
@@ -168,6 +169,7 @@ docker compose exec web python manage.py crear_superadmin
 - [docs/WHATSAPP.md](docs/WHATSAPP.md) — plantillas para Meta y costos
 - [docs/BANCOS.md](docs/BANCOS.md) — lectura de correos de bancos (necesita muestras reales)
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — cómo está construido
+- [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — qué se ve desde el navegador, aislamiento entre usuarios y cifrado
 
 ## Estructura
 

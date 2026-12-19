@@ -5,6 +5,7 @@ La contraseña se pide por consola (nunca queda en el repositorio ni en el histo
 """
 import getpass
 
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -32,4 +33,4 @@ class Command(BaseCommand):
             raise CommandError(" ".join(exc.messages)) from exc
         User.objects.create_superuser(email=email, password=password, full_name=opts["nombre"])
         self.stdout.write(self.style.SUCCESS(
-            f"Superadmin {email} creado. Al entrar a /panel/ deberá configurar 2FA."))
+            f"Superadmin {email} creado. Al entrar a /{settings.PANEL_PATH} deberá configurar 2FA."))

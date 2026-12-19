@@ -25,8 +25,8 @@ class SecurityHeadersMiddleware:
     CSP = (
         "default-src 'self'; "
         "img-src 'self' data: blob:; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com; "
+        "style-src 'self' 'unsafe-inline'; "
+        "font-src 'self'; "
         "script-src 'self'; "
         "connect-src 'self'; "
         "frame-src https://pay.payphonetodoesposible.com; "
@@ -41,4 +41,9 @@ class SecurityHeadersMiddleware:
         response = self.get_response(request)
         response.headers.setdefault("Content-Security-Policy", self.CSP)
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated:
+            # Páginas con datos personales: que el navegador no las guarde en disco ni las
+            # muestre con el botón "atrás" después de cerrar sesión en un equipo compartido.
+            response.headers["Cache-Control"] = "no-store, private"
         return response

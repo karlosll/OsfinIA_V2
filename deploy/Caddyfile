@@ -18,6 +18,12 @@
 	}
 	log {
 		output stdout
-		format console
+		# Las URLs con tokens (enlace de recuperar clave, webhook de notificaciones del
+		# usuario) no se guardan completas en los registros. Cookies y Authorization
+		# ya los oculta Caddy por defecto.
+		format filter {
+			wrap console
+			request>uri regexp "^/(webhooks/notificacion|clave/nueva)/.*$" "/$1/[oculto]"
+		}
 	}
 }

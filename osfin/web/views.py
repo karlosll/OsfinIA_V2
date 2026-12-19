@@ -24,6 +24,7 @@ from osfin.accounts.services import delete_account, register_customer, unlink_ph
 from osfin.billing import services as billing
 from osfin.billing.models import Payment, Plan
 from osfin.billing.payphone import PayPhoneError
+from osfin.core import ratelimit
 from osfin.core.money import InexactVATPrice, fmt
 from osfin.ingestion import pipeline
 from osfin.ingestion.models import RawInput
@@ -71,11 +72,25 @@ def legal(request, page):
     return render(request, templates[page])
 
 
+# Límites de intentos (fuerza bruta y abuso). Ventanas en segundos.
+LOGIN_WINDOW = 15 * 60
+LOGIN_FAILS_PER_EMAIL = 5
+LOGIN_FAILS_PER_IP = 30
+REGISTER_PER_IP_PER_HOUR = 5
+RESET_PER_IP_PER_HOUR = 5
+RESET_PER_EMAIL_PER_HOUR = 3
+TOO_MANY = "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+
+
 def register(request):
     if request.user.is_authenticated:
         return redirect("web:dashboard")
     form = forms.RegisterForm(request.POST or None)
+    if request.method == "POST" and ratelimit.blocked("register", client_ip(request), REGISTER_PER_IP_PER_HOUR):
+        messages.error(request, TOO_MANY)
+        return render(request, "public/register.html", {"form": form}, status=429)
     if request.method == "POST" and form.is_valid():
+        ratelimit.hit("register", client_ip(request), 3600)
         user = register_customer(
             email=form.cleaned_data["email"], password=form.cleaned_data["password"],
             full_name=form.cleaned_data["full_name"], ip=client_ip(request),
@@ -93,6 +108,25 @@ class LoginView(auth_views.LoginView):
     authentication_form = forms.LoginForm
     redirect_authenticated_user = True
 
+    def post(self, request, *args, **kwargs):
+        email, ip = request.POST.get("username", "").strip(), client_ip(request)
+        if (ratelimit.blocked("login-email", email, LOGIN_FAILS_PER_EMAIL)
+                or ratelimit.blocked("login-ip", ip, LOGIN_FAILS_PER_IP)):
+            form = self.get_form()
+            form.errors.clear()
+            form.add_error(None, TOO_MANY)
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        ratelimit.hit("login-email", self.request.POST.get("username", "").strip(), LOGIN_WINDOW)
+        ratelimit.hit("login-ip", client_ip(self.request), LOGIN_WINDOW)
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        ratelimit.reset("login-email", self.request.POST.get("username", "").strip())
+        return super().form_valid(form)
+
 
 @require_POST
 def logout_view(request):
@@ -106,6 +140,16 @@ class PasswordResetView(auth_views.PasswordResetView):
     subject_template_name = "emails/password_reset_subject.txt"
     success_url = reverse_lazy("web:password_reset_done")
     form_class = type("ResetForm", (forms.StyledMixin, auth_views.PasswordResetForm), {})
+
+    def form_valid(self, form):
+        # Misma respuesta que un envío normal: no revela si el correo existe ni si se limitó
+        ip, email = client_ip(self.request), form.cleaned_data["email"]
+        if (ratelimit.blocked("reset-ip", ip, RESET_PER_IP_PER_HOUR)
+                or ratelimit.blocked("reset-email", email, RESET_PER_EMAIL_PER_HOUR)):
+            return redirect(self.get_success_url())
+        ratelimit.hit("reset-ip", ip, 3600)
+        ratelimit.hit("reset-email", email, 3600)
+        return super().form_valid(form)
 
 
 class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):

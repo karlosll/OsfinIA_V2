@@ -28,7 +28,7 @@ case "$1" in
     python manage.py setup_schedules
     exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 \
       --workers "${GUNICORN_WORKERS:-3}" --threads "${GUNICORN_THREADS:-2}" --timeout 60 \
-      --max-requests 1000 --max-requests-jitter 100 --access-logfile - --forwarded-allow-ips="*"
+      --max-requests 1000 --max-requests-jitter 100 --forwarded-allow-ips="*"
     ;;
   worker)
     wait_for_db

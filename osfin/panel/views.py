@@ -29,7 +29,7 @@ from osfin.accounts.models import FinanceAccessGrant, Perm, StaffMember, StaffRo
 from osfin.accounts.services import block_user, unblock_user
 from osfin.billing import services as billing
 from osfin.billing.models import Payment, PaymentProof, Plan, Subscription
-from osfin.core import storage
+from osfin.core import ratelimit, storage
 from osfin.ingestion.models import RawInput
 from osfin.ledger.models import Transaction
 from osfin.ops import audit, usage
@@ -73,17 +73,31 @@ class OTPForm(forms.Form):
         attrs={"class": "input", "inputmode": "numeric", "autocomplete": "one-time-code"}))
 
 
+STAFF_LOGIN_WINDOW = 15 * 60
+STAFF_FAILS_PER_EMAIL = 5
+STAFF_FAILS_PER_IP = 10
+
+
 def staff_login(request):
     form = StaffLoginForm(request.POST or None)
+    ip = audit.client_ip(request)
+    email = request.POST.get("email", "").strip()
+    if request.method == "POST" and (ratelimit.blocked("staff-email", email, STAFF_FAILS_PER_EMAIL)
+                                     or ratelimit.blocked("staff-ip", ip, STAFF_FAILS_PER_IP)):
+        messages.error(request, "Demasiados intentos. Espera 15 minutos.")
+        return render(request, "panel/login.html", {"form": StaffLoginForm()}, status=429)
     if request.method == "POST" and form.is_valid():
         user = authenticate(request, username=form.cleaned_data["email"].lower(),
                             password=form.cleaned_data["password"])
         if user and user.is_team and user.is_active and StaffMember.objects.filter(user=user).exists():
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            ratelimit.reset("staff-email", email)
             audit.log("staff.login", actor=user, request=request)
             has_device = TOTPDevice.objects.filter(user=user, confirmed=True).exists()
             return redirect("panel:otp_verify" if has_device else "panel:otp_setup")
         audit.log("staff.login_failed", request=request, email=form.cleaned_data["email"][:80])
+        ratelimit.hit("staff-email", email, STAFF_LOGIN_WINDOW)
+        ratelimit.hit("staff-ip", ip, STAFF_LOGIN_WINDOW)
         messages.error(request, "Credenciales inválidas.")
     return render(request, "panel/login.html", {"form": form})
 

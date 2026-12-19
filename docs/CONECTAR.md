@@ -2,7 +2,7 @@
 
 Lista de lo que depende de ti, en orden. Cada paso dice qué crear afuera y qué variable poner en `.env`.
 Todo lo que está aquí se puede activar después: la app funciona sin las integraciones y cada una se
-enciende sola cuando su variable tiene valor. En el panel interno (`/panel/`, sección Métricas) ves cuáles
+enciende sola cuando su variable tiene valor. En el panel interno (`/panel/` o la ruta que pongas en `PANEL_PATH`, sección Métricas) ves cuáles
 están conectadas.
 
 ---
@@ -36,7 +36,7 @@ están conectadas.
    docker compose up -d --build
    docker compose exec web python manage.py crear_superadmin
    ```
-   Entra a `https://tudominio.com/panel/`, escanea el código QR con Google Authenticator o Authy (2FA obligatorio).
+   Entra a `https://tudominio.com/panel/` (o a tu `PANEL_PATH`), escanea el código QR con Google Authenticator o Authy (2FA obligatorio).
 7. Respaldos diarios: `crontab -e` y agrega
    `30 3 * * * /home/osfin/osfin/scripts/backup.sh >> /home/osfin/backup.log 2>&1`.
    Para copia fuera del servidor crea un Space en DigitalOcean, instala `aws` (`sudo apt install awscli`),
